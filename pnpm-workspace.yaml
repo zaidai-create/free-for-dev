@@ -1,0 +1,7 @@
+packages:
+  - apps/web
+onlyBuiltDependencies:
+  - supabase
+  - esbuild
+  - sharp
+  - unrs-resolver

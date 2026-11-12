@@ -1,0 +1,21 @@
+{
+  "name": "finance-ops-platform",
+  "private": true,
+  "description": "AI finance operations platform for a Pakistan-based accounting firm: agents propose, accountants approve.",
+  "scripts": {
+    "db:start": "supabase start -x studio,logflare,vector,supavisor,imgproxy,realtime,edge-runtime,mailpit,postgres-meta",
+    "db:stop": "supabase stop",
+    "db:status": "supabase status",
+    "db:reset": "supabase db reset",
+    "db:test": "supabase test db",
+    "db:lint": "supabase db lint --level warning --schema public,private",
+    "db:types": "supabase gen types typescript --local --schema public > apps/web/src/lib/supabase/database.types.ts",
+    "seed": "pnpm --filter web exec tsx --env-file-if-exists=.env.local ../../scripts/seed.ts",
+    "web": "pnpm --filter web",
+    "api:test": "cd apps/api && uv run pytest -q"
+  },
+  "devDependencies": {
+    "supabase": "^2.122.0"
+  },
+  "packageManager": "pnpm@10.28.0"
+}
