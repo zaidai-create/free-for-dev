@@ -1,0 +1,109 @@
+@import "tailwindcss";
+
+/* Colours are tokens. Components use bg-surface, text-ink, border-line and so on; raw hex
+   values belong only in this file. */
+:root {
+  --canvas: #f6f5f1;
+  --surface: #ffffff;
+  --sunken: #efede7;
+  --ink: #15171c;
+  --muted: #5d626d;
+  --faint: #8a8f99;
+  --line: #e4e1d9;
+  --line-strong: #cfcbc0;
+  --accent: #0e5a48;
+  --accent-ink: #ffffff;
+  --accent-soft: #e4efea;
+  --good: #17694b;
+  --good-soft: #e3f1ea;
+  --warn: #8a5300;
+  --warn-soft: #f8ecd4;
+  --bad: #a8261d;
+  --bad-soft: #f9e4e1;
+  --info: #2d4f8a;
+  --info-soft: #e5ebf6;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --canvas: #0e1013;
+    --surface: #15181c;
+    --sunken: #0a0c0e;
+    --ink: #eceef1;
+    --muted: #a3a9b4;
+    --faint: #737985;
+    --line: #23272e;
+    --line-strong: #343942;
+    --accent: #55c2a2;
+    --accent-ink: #06231b;
+    --accent-soft: #12302a;
+    --good: #5fcf9f;
+    --good-soft: #10291f;
+    --warn: #e5b25a;
+    --warn-soft: #2e2410;
+    --bad: #f0867c;
+    --bad-soft: #32161390;
+    --info: #8fb0ea;
+    --info-soft: #162238;
+  }
+}
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-good: var(--good);
+  --color-good-soft: var(--good-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-bad: var(--bad);
+  --color-bad-soft: var(--bad-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
+  --radius-card: 14px;
+  --radius-control: 9px;
+}
+
+html {
+  color-scheme: light dark;
+}
+
+body {
+  background: var(--canvas);
+  color: var(--ink);
+  font-feature-settings: "ss01", "cv11";
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Figures line up in columns, the way they do in a ledger. */
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* The one signature motif: a double rule, like the line under a ledger total. */
+.ledger-rule {
+  border-bottom: 3px double var(--line-strong);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
