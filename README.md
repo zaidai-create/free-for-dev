@@ -31,6 +31,13 @@ introduces a number of its own is replaced by the plain figures.
 (balanced entries, open periods); posted books are never edited or deleted, only reversed; an
 append-only audit log; tax rules need a reviewer, a rate and a stated source.
 
+## Hosted backend
+
+Supabase project **finance-ops** (`elcjnosoqopgfllutukc`, region ap-south-1 Mumbai), separate from
+TezDukan. All migrations in `supabase/migrations/` are applied there. The web app uses only the
+public URL and publishable key (`apps/web/.env.local`, not committed). The agent worker needs the
+project's secret key, which is set only in the worker's hosting environment, never in the repo.
+
 ## Layout
 
 - `supabase/` migrations and pgTAP tests (76 checks)
