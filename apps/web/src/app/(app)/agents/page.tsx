@@ -2,7 +2,7 @@ import { RotateCcw } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AutoRefresh, RunAgent } from "@/components/agent-controls";
-import { AGENT_LOOK } from "@/components/dashboard";
+import { AGENT_LOOK } from "@/lib/agent-look";
 import { Item, Lift, Stagger } from "@/components/motion";
 import { Badge, PageHeader, Panel, Section, td, th } from "@/components/ui";
 import { previousMonth, taskStatus, visibleClients } from "@/lib/agent-data";

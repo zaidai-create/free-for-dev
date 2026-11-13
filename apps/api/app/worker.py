@@ -36,6 +36,8 @@ def main() -> None:
     parser.add_argument("--poll", type=float, default=2.0, help="seconds between queue checks")
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
+    # One line per task is enough; the HTTP client would otherwise log every queue poll.
+    logging.getLogger("httpx").setLevel(logging.WARNING)
 
     store = Store(get_settings())
     log.info("Agent worker started with the %s provider", get_provider().name)

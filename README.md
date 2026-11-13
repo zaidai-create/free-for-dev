@@ -1,24 +1,42 @@
 # Finance Operations Platform
 
-AI finance operations for a Pakistan-based accounting firm. Agents prepare the work; a
-Chartered Accountant's team reviews and approves it. Nothing an agent proposes reaches the
-books without a person's approval.
+AI finance operations for a Pakistan-based accounting firm. Eight agents prepare the work;
+the Chartered Accountant's team reviews and approves it. Nothing an agent proposes reaches the
+books without a person's approval, no money is ever moved, and nothing is ever filed.
 
-## What works today (Stage 1)
+## What works today
 
-- **Database** (`supabase/`): firm users, clients, staff assignments, reporting periods, a
-  chart of accounts per client, documents, agent tasks, approvals and an append-only
-  activity log. Row level security on every table keeps each client's data apart.
-  43 database tests check isolation and approval rules.
-- **API** (`apps/api/`, FastAPI): verifies sign-in tokens and talks to the database as the
-  signed-in user, so the database decides access. Endpoints: `GET /health`, `GET /v1/me`,
-  `POST /v1/tasks`, `GET /v1/tasks/{id}`, `POST /v1/approvals/{id}/decision`. 26 tests.
-- **Dashboard** (`apps/web/`, Next.js): sign-in, Overview, Clients (list, detail, add),
-  Approvals (approve, or reject with a reason), Activity log, Settings. Sections for later
-  stages are listed and marked "not built yet". 9 unit tests and 14 browser tests.
+| Agent | What it does | Where |
+| --- | --- | --- |
+| 1 Document Intelligence | Reads invoices, bills, receipts (PDF, photo) and bank statements (PDF, CSV); confidence per field; missing fields; duplicates | Documents |
+| 2 Bookkeeping | Balanced draft entries with reasoning and source; records payables and receivables; flags unusual amounts and duplicates | Bookkeeping, Approvals |
+| 3 Bank Reconciliation | Matches bank lines to invoices with a settlement entry each; proposes entries for bank-only lines; exceptions and missing payments | Bank Reconciliation |
+| 4 Payables / Receivables | Ageing both ways; overdue lists; reminder drafts a person approves and sends | Accounts Payable / Receivable |
+| 5 Financial Reporting | P&L, balance sheet, cash flow, KPIs, month-on-month, commentary limited to the statements' own figures | Financial Reports |
+| 6 CFO Intelligence | Answers questions from the books with the records behind them | CFO Intelligence |
+| 7 Tax Preparation | Draft workpapers from posted entries and CA-approved rules only; missing documents; deadlines | Tax Preparation |
+| 8 Audit Evidence | Every posted entry linked to its document and approval; gaps and inconsistencies | Audit Evidence |
 
-Not built yet: the eight agents, document upload, the ledger link (ERPNext), reports, tax and
-audit packs. See the stage plan below.
+The **orchestrator** chains them (document -> bookkeeping or reconciliation -> approval), runs
+month-end (agents 4, 5, 7, 8), retries temporary failures and logs every step. Uploading a
+document queues the pipeline automatically.
+
+**AI provider.** With `ANTHROPIC_API_KEY` set, agents use Claude (structured outputs, refusal
+fallback). Without it they run in a labelled **Sandbox** mode: rule-based readers for digital
+PDFs and CSV exports, which say so instead of guessing on photos or scans. Figures in reports,
+CFO answers and tax workpapers are computed from posted entries in both modes; AI text that
+introduces a number of its own is replaced by the plain figures.
+
+**Controls.** Row level security on every table; posting happens only inside `decide_approval`
+(balanced entries, open periods); posted books are never edited or deleted, only reversed; an
+append-only audit log; tax rules need a reviewer, a rate and a stated source.
+
+## Layout
+
+- `supabase/` migrations and pgTAP tests (76 checks)
+- `apps/api/` FastAPI service, the eight agents (`app/agents/`), the worker (`app/worker.py`); 69 tests
+- `apps/web/` Next.js dashboard; 9 unit tests, 17 browser tests at desktop and phone sizes
+- `scripts/` demo seeds (everything in them is invented)
 
 ## Run it locally
 
@@ -26,41 +44,27 @@ Needs Docker, Node 22 with pnpm, Python 3.12+ with uv.
 
 ```bash
 pnpm install
-pnpm db:start                       # local Supabase; prints keys
-pnpm db:reset                       # apply migrations
-pnpm db:test                        # database tests
+pnpm db:start && pnpm db:reset && pnpm db:test
 
-cd apps/api
-cp .env.example .env                # fill in from `pnpm db:status`
-uv sync && uv run pytest -q
-SUPABASE_SECRET_KEY=... SEED_PASSWORD=<12+ chars> uv run python ../../scripts/seed.py
+cd apps/api && uv sync
+export SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_SECRET_KEY=... SUPABASE_PUBLISHABLE_KEY=... SEED_PASSWORD=<12+ chars>
+uv run python ../../scripts/seed.py            # people, clients, chart of accounts, periods
+uv run python ../../scripts/seed_activity.py   # 124 documents through the real agents
+uv run python -m app.worker                    # keep the agents running
+uv run pytest -q                               # FINOPS_INTEGRATION=1 for the end-to-end checks
 
-cd ../web
-cp .env.example .env.local          # fill in from `pnpm db:status`
-pnpm build && pnpm start            # http://localhost:3000
-SEED_PASSWORD=... pnpm test:e2e     # needs fresh seed data
+cd ../web && cp .env.example .env.local && pnpm build && pnpm start
+SEED_PASSWORD=... pnpm test:e2e
 ```
 
-Demo logins (all invented): `ayesha.siddiqui@demo-firm.test` (partner),
-`bilal.ahmed@…` (accountant), `sana.malik@…` (reviewer), `hamza.qureshi@…` (accountant),
-`imran.sheikh@indus-textile.test` (client user). Password: whatever you set as `SEED_PASSWORD`.
+Demo logins (password = `SEED_PASSWORD`): `ayesha.siddiqui@demo-firm.test` partner,
+`bilal.ahmed@demo-firm.test` accountant, `sana.malik@demo-firm.test` reviewer,
+`hamza.qureshi@demo-firm.test` accountant, `imran.sheikh@indus-textile.test` client user.
 
-## Stage plan
+## Still to do before a pilot
 
-1. Architecture, database, sign-in, dashboard shell — **done**
-2. Document Intelligence agent (upload, Claude + Docling extraction, duplicates)
-3. Bookkeeping agent (draft entries, ERPNext drafts, materiality routing)
-4. Bank Reconciliation agent
-5. Payables / Receivables agent
-6. Financial Reporting agent (figures from the ledger only)
-7. CFO Intelligence agent
-8. Tax Preparation and Audit Evidence agents (CA-approved rules only)
-9. Orchestrator (LangGraph), approval centre, integration tests
-10. Production security, deployment, documentation
-
-## Rules that do not bend
-
-- No invented figures: numbers come from approved records only.
-- No automatic payments, tax filings or approval of material entries.
-- No client can see another client's data.
-- No API keys or passwords in the code.
+- Connect each client's ERPNext site as the ledger of record (the internal ledger is used until then)
+- Real Claude key in the hosting secrets; test reading on real Pakistani scans and photos
+- Two-step sign-in setup screen; inviting people and changing roles from Settings
+- Hosting: Vercel (web), a small container for the API and the worker, Supabase project; backups and retention settings
+- Pakistan tax rules entered and approved by the firm's CA

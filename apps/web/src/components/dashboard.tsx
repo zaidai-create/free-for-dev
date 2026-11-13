@@ -1,16 +1,16 @@
 "use client";
 
 import {
-  AlertTriangle, ArrowDown, ArrowRight, ArrowUp, BadgeCheck, BarChart3, BookOpen, Bot, Briefcase,
-  CheckCircle2, ChevronDown, Clock3, FileCheck2, FileText, FolderSearch,
-  Landmark, LineChart, MoreVertical, Receipt, Scale, ShieldCheck, ShoppingCart, Sparkles, UserPlus,
-  Users, Zap, type LucideIcon,
+  AlertTriangle, ArrowDown, ArrowRight, ArrowUp, BadgeCheck, BarChart3, Briefcase, CheckCircle2,
+  ChevronDown, Clock3, FileCheck2, FileText, Landmark, MoreVertical, Scale, ShieldCheck, ShoppingCart,
+  Sparkles, UserPlus, Users, Zap, type LucideIcon,
 } from "lucide-react";
 import { motion } from "motion/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { AreaChart, Bars, Donut, Sparkline, type SeriesPoint } from "./charts";
+import { AGENT_LOOK } from "@/lib/agent-look";
 import { CountUp, Item, Lift } from "./motion";
 
 /* ---------- KPI cards ---------------------------------------------------------------- */
@@ -239,17 +239,7 @@ export function QuickActions({ canAddClient }: { canAddClient: boolean }) {
 
 /* ---------- Agent workforce ---------------------------------------------------------- */
 
-export const AGENT_LOOK: Record<string, { icon: LucideIcon; tone: string }> = {
-  document_intelligence: { icon: FileText, tone: "bg-accent-soft text-accent" },
-  bookkeeping: { icon: BookOpen, tone: "bg-warn-soft text-warn" },
-  bank_reconciliation: { icon: Landmark, tone: "bg-info-soft text-info" },
-  payables_receivables: { icon: Receipt, tone: "bg-violet-soft text-violet" },
-  financial_reporting: { icon: BarChart3, tone: "bg-good-soft text-good" },
-  cfo_intelligence: { icon: LineChart, tone: "bg-accent-soft text-accent" },
-  tax_preparation: { icon: Scale, tone: "bg-warn-soft text-warn" },
-  audit_evidence: { icon: FolderSearch, tone: "bg-bad-soft text-bad" },
-  orchestrator: { icon: Bot, tone: "bg-sunken text-muted" },
-};
+
 
 export type WorkforceRow = {
   kind: string;

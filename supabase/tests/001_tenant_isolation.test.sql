@@ -45,7 +45,7 @@ insert into auth.users (id, instance_id, aud, role, email) values
   ('00000000-0000-0000-0000-0000000000a6', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'stranger@nowhere.test');
 
 select is(
-  (select count(*)::int from public.profiles where firm_role = 'external'),
+  (select count(*)::int from public.profiles where firm_role = 'external' and email like '%.test' and id::text like '00000000-0000-0000-0000-0000000000a%'),
   6,
   'every new user gets a profile and starts as external'
 );
@@ -206,7 +206,7 @@ select is(tests.run_as('00000000-0000-0000-0000-0000000000a6', 'select count(*) 
 
 -- Firm admin ----------------------------------------------------------------------------------
 select is(tests.run_as('00000000-0000-0000-0000-0000000000a1', 'select count(*) from public.clients'),
-  '2', 'an admin sees every client');
+  (select count(*)::text from public.clients), 'an admin sees every client');
 select is(tests.run_as('00000000-0000-0000-0000-0000000000a1',
   $$insert into public.clients (name) values ('Client Three') returning 1$$),
   '1', 'an admin can create a client');

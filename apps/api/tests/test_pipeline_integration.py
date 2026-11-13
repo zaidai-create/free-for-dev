@@ -76,7 +76,7 @@ def test_ledger_bank_balance_agrees_with_the_bank_statement(store):
         "bank_transactions", client_id=f"eq.{indus}", txn_date="lte.2026-10-31", select="amount_paisa,status"
     )
     assert all(t["status"] == "matched" for t in statement)
-    expected = 2_500_000_00 + sum(t["amount_paisa"] for t in statement)
+    expected = 6_000_000_00 + sum(t["amount_paisa"] for t in statement)
     rows = store.rpc("ledger_monthly", {"p_client_id": indus, "p_to": "2026-10-31"})
     bank = sum(r["debit_paisa"] - r["credit_paisa"] for r in rows if r["account_code"] == "1110")
     assert bank == expected

@@ -313,7 +313,7 @@ def main() -> None:
         Doc("Indus Textile Traders", "whatsapp-receipt-photo.png", "image", TODAY, "", "", 0, png_photo(), "image/png")
     )
     for client, c in COMPANIES.items():
-        balance = 2_500_000_00
+        balance = 6_000_000_00
         for month in MONTHS:
             body, balance = statement_csv(client, month, docs, balance)
             month_end = min((month + timedelta(days=32)).replace(day=1) - timedelta(days=1), TODAY)
@@ -343,7 +343,7 @@ def main() -> None:
                 "memo": "Opening balances brought forward",
                 "reasoning": "Bank balance per the 31/05/2026 statement, funded by the owners.",
                 "confidence": 1,
-                "total_paisa": 2_500_000_00,
+                "total_paisa": 6_000_000_00,
                 "created_by": accountant,
             },
         )[0]
@@ -354,7 +354,7 @@ def main() -> None:
                     "entry_id": entry["id"],
                     "client_id": client_id,
                     "account_id": accounts["1110"],
-                    "debit_paisa": 2_500_000_00,
+                    "debit_paisa": 6_000_000_00,
                     "credit_paisa": 0,
                     "line_no": 1,
                     "description": "Bank balance 31/05/2026",
@@ -365,7 +365,7 @@ def main() -> None:
                     "client_id": client_id,
                     "account_id": accounts["3100"],
                     "debit_paisa": 0,
-                    "credit_paisa": 2_500_000_00,
+                    "credit_paisa": 6_000_000_00,
                     "line_no": 2,
                     "description": "Owners' capital",
                     "created_by": accountant,
@@ -378,7 +378,7 @@ def main() -> None:
                 "client_id": client_id,
                 "subject_type": "journal_draft",
                 "subject_id": entry["id"],
-                "summary": "Opening balances brought forward, Rs 2,500,000",
+                "summary": "Opening balances brought forward, Rs 6,000,000",
                 "risk": "high",
                 "created_by": accountant,
             },

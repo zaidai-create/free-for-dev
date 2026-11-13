@@ -1,5 +1,17 @@
 # Changelog
 
+## Agents, ledger and the new dashboard (13/11/2026)
+
+- Ledger with posting only through approval, reversal, closed periods; bank lines and
+  matches with settlement entries; invoices, reminders, tax rules and workpapers, agent outputs
+  and run logs; uploads queue the pipeline; staff can retry failed runs.
+- All eight agents and the orchestrator, with Claude and Sandbox providers, a validation
+  engine, retries with back-off and a worker.
+- Dashboard redesigned after the owner's reference, with motion; working screens for every
+  agent; document upload with per-field confidence.
+- Demo seed runs 124 invented documents through the real agents.
+- Tests: 76 database, 69 API, 9 web unit, 17 browser.
+
 ## Stage 1: foundation (12/11/2026)
 
 - Database schema with row level security and an append-only audit log; 43 pgTAP tests.

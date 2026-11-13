@@ -36,22 +36,22 @@ select is(tests.run_as('00000000-0000-0000-0000-0000000000a5',
     values ('00000000-0000-0000-0000-0000000000c1', 'c1/x/bill.pdf', 'bill.pdf', 'application/pdf', 10, repeat('e', 64),
             '00000000-0000-0000-0000-0000000000a5') returning 1$$),
   '1', 'a client user can upload a document');
-select is((select count(*)::int from public.agent_tasks where agent = 'document_intelligence'),
+select is((select count(*)::int from public.agent_tasks where agent = 'document_intelligence' and client_id = '00000000-0000-0000-0000-0000000000c1'),
   1, 'the upload queued Document Intelligence even though the client user cannot queue tasks');
 
 insert into public.documents (client_id, storage_path, original_filename, mime_type, size_bytes, sha256)
 values ('00000000-0000-0000-0000-0000000000c1', 'pending', 'seed.pdf', 'application/pdf', 10, repeat('f', 64));
-select is((select count(*)::int from public.agent_tasks), 1, 'a two-step upload does not queue twice');
+select is((select count(*)::int from public.agent_tasks where client_id = '00000000-0000-0000-0000-0000000000c1'), 1, 'a two-step upload does not queue twice');
 
-update public.agent_tasks set status = 'failed', error = 'boom', attempts = 3;
+update public.agent_tasks set status = 'failed', error = 'boom', attempts = 3 where client_id = '00000000-0000-0000-0000-0000000000c1';
 select is(tests.run_as('00000000-0000-0000-0000-0000000000a5',
-  $$select (public.retry_agent_task((select id from public.agent_tasks limit 1))).status$$),
+  $$select (public.retry_agent_task((select id from public.agent_tasks where client_id = '00000000-0000-0000-0000-0000000000c1' limit 1))).status$$),
   'ERROR:42501', 'a client user cannot retry agent work');
 select is(tests.run_as('00000000-0000-0000-0000-0000000000a2',
-  $$select (public.retry_agent_task((select id from public.agent_tasks limit 1))).status$$),
+  $$select (public.retry_agent_task((select id from public.agent_tasks where client_id = '00000000-0000-0000-0000-0000000000c1' limit 1))).status$$),
   'queued', 'the accountant can retry a failed task');
 select is(tests.run_as('00000000-0000-0000-0000-0000000000a2',
-  $$select (public.retry_agent_task((select id from public.agent_tasks limit 1))).status$$),
+  $$select (public.retry_agent_task((select id from public.agent_tasks where client_id = '00000000-0000-0000-0000-0000000000c1' limit 1))).status$$),
   'ERROR:22023', 'a task that is not failed cannot be retried');
 
 select * from finish();

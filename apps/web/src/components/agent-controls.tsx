@@ -15,7 +15,7 @@ export function ClientPicker({ clients, value, all = true }: { clients: ClientOp
   const params = useSearchParams();
   return (
     <label className="flex items-center gap-2 text-sm font-medium">
-      <span className="sr-only">Client</span>
+      <span className="sr-only">Show client</span>
       <select
         value={value}
         onChange={(e) => {

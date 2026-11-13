@@ -4,14 +4,21 @@ import type { Tone } from "@/lib/labels";
 
 export async function visibleClients() {
   const supabase = await getSupabase();
-  const { data } = await supabase.from("clients").select("id, name").neq("status", "archived").order("name");
+  const { data } = await supabase.from("clients").select("id, name, status").neq("status", "archived").order("name");
   return data ?? [];
 }
 
 /** The client chosen in ?client=, if the viewer can see it. */
-export function pickClient(clients: { id: string; name: string }[], wanted: string | undefined, fallbackFirst = false) {
+export function pickClient(
+  clients: { id: string; name: string; status?: string }[],
+  wanted: string | undefined,
+  fallbackFirst = false,
+) {
   const found = clients.find((c) => c.id === wanted);
-  return found?.id ?? (fallbackFirst ? (clients[0]?.id ?? "") : "");
+  if (found) return found.id;
+  if (!fallbackFirst) return "";
+  // With nothing chosen, open on a client that has books to show.
+  return (clients.find((c) => c.status === "active") ?? clients[0])?.id ?? "";
 }
 
 export const taskStatus: Record<string, { label: string; tone: Tone }> = {

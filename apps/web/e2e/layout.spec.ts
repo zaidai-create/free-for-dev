@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { PEOPLE, signIn } from "./helpers";
 
-const PAGES = ["/", "/clients", "/approvals", "/activity", "/settings", "/documents"];
+const PAGES = ["/", "/clients", "/approvals", "/activity", "/settings", "/documents", "/agents", "/bookkeeping", "/reconciliation", "/payables", "/receivables", "/reports?month=2026-10", "/cfo", "/tax", "/audit"];
 
 test("no page scrolls sideways, and security headers are set", async ({ page }) => {
   const response = await page.goto("/login");
@@ -24,7 +24,7 @@ test("no page scrolls sideways, and security headers are set", async ({ page }) 
 test("on a phone the menu opens on request and closes after choosing a page", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "mobile", "phone layout only");
   await signIn(page, PEOPLE.partner);
-  const clients = page.getByRole("link", { name: "Clients", exact: true });
+  const clients = page.getByRole("link", { name: /^Clients/ });
   await expect(clients).toBeHidden();
   await page.getByRole("button", { name: "Menu" }).click();
   await clients.click();
