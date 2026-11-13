@@ -49,3 +49,24 @@ $$;
 revoke all on function private.queue_document() from public, anon, authenticated;
 revoke all on function public.retry_agent_task(uuid) from public, anon;
 grant execute on function public.retry_agent_task(uuid) to authenticated, service_role;
+
+-- An agent task that waited for people is done once every approval it raised is decided.
+create function private.close_reviewed_task() returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if new.task_id is not null and old.status = 'pending' and new.status <> 'pending'
+     and not exists (
+       select 1 from public.approvals a where a.task_id = new.task_id and a.status = 'pending'
+     ) then
+    update public.agent_tasks set status = 'succeeded'
+    where id = new.task_id and status = 'awaiting_review';
+  end if;
+  return new;
+end;
+$$;
+create trigger approvals_close_task after update of status on public.approvals
+  for each row execute function private.close_reviewed_task();
+revoke all on function private.close_reviewed_task() from public, anon, authenticated;

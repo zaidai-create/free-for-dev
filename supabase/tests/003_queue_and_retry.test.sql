@@ -1,7 +1,7 @@
 -- Uploads start the pipeline; only staff can retry failed agent work.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(6);
+select plan(8);
 
 create schema tests;
 create function tests.run_as(p_uid uuid, p_sql text) returns text
@@ -53,6 +53,21 @@ select is(tests.run_as('00000000-0000-0000-0000-0000000000a2',
 select is(tests.run_as('00000000-0000-0000-0000-0000000000a2',
   $$select (public.retry_agent_task((select id from public.agent_tasks where client_id = '00000000-0000-0000-0000-0000000000c1' limit 1))).status$$),
   'ERROR:22023', 'a task that is not failed cannot be retried');
+
+-- A task waiting for review is done once its approvals are decided.
+insert into public.agent_tasks (id, client_id, agent, status) values
+  ('00000000-0000-0000-0000-00000000e0e0', '00000000-0000-0000-0000-0000000000c1', 'bookkeeping', 'awaiting_review');
+insert into public.approvals (id, client_id, task_id, subject_type, summary) values
+  ('00000000-0000-0000-0000-00000000f0f1', '00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-00000000e0e0', 'note', 'One'),
+  ('00000000-0000-0000-0000-00000000f0f2', '00000000-0000-0000-0000-0000000000c1', '00000000-0000-0000-0000-00000000e0e0', 'note', 'Two');
+update public.approvals set status = 'approved', decided_at = now(), decided_by = '00000000-0000-0000-0000-0000000000a2'
+where id = '00000000-0000-0000-0000-00000000f0f1';
+select is((select status::text from public.agent_tasks where id = '00000000-0000-0000-0000-00000000e0e0'),
+  'awaiting_review', 'a task with an approval still pending keeps waiting');
+update public.approvals set status = 'rejected', decided_at = now(), decided_by = '00000000-0000-0000-0000-0000000000a2', decision_note = 'no'
+where id = '00000000-0000-0000-0000-00000000f0f2';
+select is((select status::text from public.agent_tasks where id = '00000000-0000-0000-0000-00000000e0e0'),
+  'succeeded', 'the task is done once every approval is decided');
 
 select * from finish();
 rollback;
