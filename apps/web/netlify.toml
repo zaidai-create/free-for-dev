@@ -1,0 +1,11 @@
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# The adapter that turns the Next.js build into Netlify functions. API uploads do not get it
+# automatically, so it is declared here.
+[[plugins]]
+  package = "@netlify/plugin-nextjs"

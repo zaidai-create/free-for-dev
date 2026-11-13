@@ -38,6 +38,13 @@ TezDukan. All migrations in `supabase/migrations/` are applied there. The web ap
 public URL and publishable key (`apps/web/.env.local`, not committed). The agent worker needs the
 project's secret key, which is set only in the worker's hosting environment, never in the repo.
 
+## Live site
+
+https://finance-ops-pk.netlify.app (Netlify project `finance-ops-pk`, deployed from `apps/web` with
+`apps/web/netlify.toml`; the Next.js adapter is declared there because API uploads do not add it
+automatically). Environment: `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
+set in Netlify. The agent worker is not hosted yet, so uploads queue but are not processed online.
+
 ## Layout
 
 - `supabase/` migrations and pgTAP tests (76 checks)
