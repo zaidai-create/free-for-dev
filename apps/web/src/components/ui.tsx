@@ -29,10 +29,10 @@ export function PageHeader({
   action?: React.ReactNode;
 }) {
   return (
-    <header className="ledger-rule mb-8 flex flex-wrap items-end justify-between gap-4 pb-5">
+    <header className="mb-7 flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0">
-        <h1 className="text-[26px] leading-8 font-semibold tracking-tight">{title}</h1>
-        {lead ? <p className="mt-1 max-w-2xl text-muted">{lead}</p> : null}
+        <h1 className="text-[32px] leading-10 font-bold tracking-tight md:text-[38px] md:leading-[46px]">{title}</h1>
+        {lead ? <p className="mt-1.5 max-w-2xl text-[16px] text-muted">{lead}</p> : null}
       </div>
       {action}
     </header>
@@ -51,7 +51,7 @@ export function Section({
   return (
     <section className="mb-10">
       <div className="mb-3 flex items-baseline justify-between gap-4">
-        <h2 className="text-[13px] font-semibold tracking-wide text-muted uppercase">{title}</h2>
+        <h2 className="text-[18px] font-semibold tracking-tight">{title}</h2>
         {aside ? <div className="text-sm text-muted">{aside}</div> : null}
       </div>
       {children}
@@ -61,7 +61,7 @@ export function Section({
 
 export function Panel({ children, className = "" }: { children: React.ReactNode; className?: string }) {
   return (
-    <div className={`relative overflow-hidden rounded-card border border-line bg-surface ${className}`}>
+    <div className={`card relative overflow-hidden ${className}`}>
       {children}
     </div>
   );
@@ -117,15 +117,15 @@ export function EmptyState({
 
 export const buttonClass = {
   primary:
-    "inline-flex h-10 items-center justify-center gap-2 rounded-control bg-accent px-4 text-sm font-medium text-accent-ink transition-opacity hover:opacity-90 disabled:opacity-50",
+    "glow-button inline-flex h-11 items-center justify-center gap-2 rounded-control px-5 text-sm font-semibold text-accent-ink transition-[filter,transform] hover:brightness-110 active:scale-[0.98] disabled:opacity-50",
   quiet:
-    "inline-flex h-10 items-center justify-center gap-2 rounded-control border border-line-strong bg-surface px-4 text-sm font-medium text-ink transition-colors hover:bg-sunken disabled:opacity-50",
+    "inline-flex h-11 items-center justify-center gap-2 rounded-control border border-line-strong bg-surface px-5 text-sm font-semibold text-ink transition-colors hover:bg-sunken disabled:opacity-50",
   danger:
-    "inline-flex h-10 items-center justify-center gap-2 rounded-control border border-line-strong bg-surface px-4 text-sm font-medium text-bad transition-colors hover:bg-bad-soft disabled:opacity-50",
+    "inline-flex h-11 items-center justify-center gap-2 rounded-control border border-line-strong bg-surface px-5 text-sm font-semibold text-bad transition-colors hover:bg-bad-soft disabled:opacity-50",
 };
 
 export const inputClass =
-  "h-10 w-full rounded-control border border-line-strong bg-surface px-3 text-[15px] text-ink placeholder:text-faint";
+  "h-11 w-full rounded-control border border-line-strong bg-surface px-3 text-[15px] text-ink placeholder:text-faint";
 
-export const th = "px-5 py-2.5 text-left text-xs font-medium tracking-wide text-muted uppercase";
+export const th = "px-5 py-3 text-left text-[13px] font-medium text-muted";
 export const td = "px-5 py-3 align-middle";

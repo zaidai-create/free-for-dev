@@ -1,7 +1,7 @@
 export default function Loading() {
   return (
     <div aria-busy="true" aria-label="Loading" className="animate-pulse">
-      <div className="ledger-rule mb-8 pb-5">
+      <div className="mb-8">
         <div className="h-8 w-56 rounded-md bg-sunken" />
         <div className="mt-2 h-5 w-96 max-w-full rounded-md bg-sunken" />
       </div>

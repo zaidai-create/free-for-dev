@@ -247,6 +247,7 @@ def _draft(ctx: Context, when: str, memo: str, lines: list[dict], reasoning: str
             "confidence": confidence,
             "total_paisa": total,
             "created_by": ctx.task.get("created_by"),
+            **ctx.stamp,
         },
     )[0]
     ctx.store.insert(
@@ -365,6 +366,7 @@ def _propose_bank_entry(ctx: Context, txn: dict, by_code: dict, chart: list[dict
             "confidence": round(choice.confidence, 3),
             "reasoning": f"No invoice; proposed a new entry to {account['name']}. {choice.reasoning}",
             "created_by": ctx.task.get("created_by"),
+            **ctx.stamp,
         },
     )[0]
     ctx.approval(

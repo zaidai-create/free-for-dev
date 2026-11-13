@@ -19,7 +19,7 @@ export default async function LoginPage({
           <span className="text-lg font-semibold tracking-tight">Finance Operations</span>
         </div>
         <h1 className="text-2xl font-semibold tracking-tight">Sign in</h1>
-        <p className="ledger-rule mt-1 mb-6 pb-5 text-muted">
+        <p className="mt-1 mb-6 text-muted">
           Accounts are created by a firm partner. There is no public sign-up.
         </p>
         {reason === "inactive" ? (

@@ -275,6 +275,8 @@ def main() -> None:
     if "127.0.0.1" not in URL and "localhost" not in URL and os.environ.get("SEED_ALLOW_REMOTE") != "1":
         sys.exit("Refusing to seed a non-local project.")
     os.environ.setdefault("FINOPS_AI_MODE", "sandbox")
+    # Demo history: agent output takes the date of the document it came from.
+    os.environ["FINOPS_DEMO_BACKDATE"] = "1"
     store = Store(
         Settings(
             supabase_url=URL,
@@ -397,6 +399,7 @@ def main() -> None:
                 "sha256": hashlib.sha256(d.body).hexdigest(),
                 "doc_type": "bank_statement" if d.kind == "statement" else "unknown",
                 "uploaded_by": accountant,
+                "created_at": f"{d.issued.isoformat()}T10:00:00+05:00",
             },
         )[0]["id"]
         path = f"{client_id}/{doc_id}/{d.filename}"
@@ -404,7 +407,7 @@ def main() -> None:
         store.update("documents", {"storage_path": path}, id=f"eq.{doc_id}")
         store.insert(
             "agent_tasks",
-            {"client_id": client_id, "agent": "document_intelligence", "document_id": doc_id, "created_by": accountant},
+            {"client_id": client_id, "agent": "document_intelligence", "document_id": doc_id, "created_by": accountant, "created_at": f"{d.issued.isoformat()}T10:02:00+05:00"},
         )
     print(f"Uploaded {len(docs)} documents; running the agents...")
     print(f"Processed {drain(store)} agent tasks")

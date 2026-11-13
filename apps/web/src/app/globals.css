@@ -1,56 +1,78 @@
 @import "tailwindcss";
 
-/* Colours are tokens. Components use bg-surface, text-ink, border-line and so on; raw hex
-   values belong only in this file. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* Colour tokens. Components use bg-surface, text-ink, border-line and so on; raw colour
+   values live only in this file. Light is the default; [data-theme="dark"] on <html> or the
+   system preference switches to dark. */
 :root {
-  --canvas: #f6f5f1;
+  --canvas: #eef2fb;
+  --canvas-2: #e6ecfa;
   --surface: #ffffff;
-  --sunken: #efede7;
-  --ink: #15171c;
-  --muted: #5d626d;
-  --faint: #8a8f99;
-  --line: #e4e1d9;
-  --line-strong: #cfcbc0;
-  --accent: #0e5a48;
+  --surface-glass: rgb(255 255 255 / 0.86);
+  --sunken: #f3f6fc;
+  --ink: #0b1430;
+  --muted: #5b6684;
+  --faint: #8b95b0;
+  --line: #e3e9f6;
+  --line-strong: #cfd8ee;
+  --accent: #2563eb;
+  --accent-2: #3b82f6;
   --accent-ink: #ffffff;
-  --accent-soft: #e4efea;
-  --good: #17694b;
-  --good-soft: #e3f1ea;
-  --warn: #8a5300;
-  --warn-soft: #f8ecd4;
-  --bad: #a8261d;
-  --bad-soft: #f9e4e1;
-  --info: #2d4f8a;
-  --info-soft: #e5ebf6;
+  --accent-soft: #e6eeff;
+  --navy: #0a1633;
+  --navy-2: #0f2257;
+  --navy-line: rgb(255 255 255 / 0.08);
+  --violet: #7c3aed;
+  --violet-soft: #f0e9ff;
+  --good: #0e9f6e;
+  --good-soft: #e3f7ee;
+  --warn: #c76a00;
+  --warn-soft: #fff1dc;
+  --orange: #f59e0b;
+  --bad: #e11d48;
+  --bad-soft: #ffe8ed;
+  --info: #2563eb;
+  --info-soft: #e6eeff;
+  --elev-card: 0 1px 2px rgb(15 34 87 / 0.04), 0 8px 24px -12px rgb(15 34 87 / 0.18);
+  --elev-float: 0 2px 6px rgb(15 34 87 / 0.06), 0 24px 48px -20px rgb(15 34 87 / 0.35);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --canvas: #0e1013;
-    --surface: #15181c;
-    --sunken: #0a0c0e;
-    --ink: #eceef1;
-    --muted: #a3a9b4;
-    --faint: #737985;
-    --line: #23272e;
-    --line-strong: #343942;
-    --accent: #55c2a2;
-    --accent-ink: #06231b;
-    --accent-soft: #12302a;
-    --good: #5fcf9f;
-    --good-soft: #10291f;
-    --warn: #e5b25a;
-    --warn-soft: #2e2410;
-    --bad: #f0867c;
-    --bad-soft: #32161390;
-    --info: #8fb0ea;
-    --info-soft: #162238;
-  }
+:root[data-theme="dark"] {
+  --canvas: #070d1f;
+  --canvas-2: #0a1430;
+  --surface: #0f1a38;
+  --surface-glass: rgb(15 26 56 / 0.86);
+  --sunken: #0b1430;
+  --ink: #eef2ff;
+  --muted: #a3b0d0;
+  --faint: #6f7ca0;
+  --line: #1c2a52;
+  --line-strong: #2a3a68;
+  --accent: #4f8bff;
+  --accent-2: #6aa1ff;
+  --accent-ink: #ffffff;
+  --accent-soft: #15295c;
+  --navy: #050b1c;
+  --navy-2: #0b1a45;
+  --violet: #a78bfa;
+  --violet-soft: #241a4a;
+  --good: #34d399;
+  --good-soft: #0d2e24;
+  --warn: #fbbf24;
+  --warn-soft: #33260b;
+  --bad: #fb7185;
+  --bad-soft: #3a121c;
+  --info: #6aa1ff;
+  --info-soft: #15295c;
+  --elev-card: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px -12px rgb(0 0 0 / 0.6);
+  --elev-float: 0 2px 6px rgb(0 0 0 / 0.3), 0 24px 48px -20px rgb(0 0 0 / 0.7);
 }
 
 @theme inline {
   --color-canvas: var(--canvas);
   --color-surface: var(--surface);
+  --color-glass: var(--surface-glass);
   --color-sunken: var(--sunken);
   --color-ink: var(--ink);
   --color-muted: var(--muted);
@@ -58,28 +80,42 @@
   --color-line: var(--line);
   --color-line-strong: var(--line-strong);
   --color-accent: var(--accent);
+  --color-accent-2: var(--accent-2);
   --color-accent-ink: var(--accent-ink);
   --color-accent-soft: var(--accent-soft);
+  --color-navy: var(--navy);
+  --color-navy-2: var(--navy-2);
+  --color-violet: var(--violet);
+  --color-violet-soft: var(--violet-soft);
   --color-good: var(--good);
   --color-good-soft: var(--good-soft);
   --color-warn: var(--warn);
   --color-warn-soft: var(--warn-soft);
+  --color-orange: var(--orange);
   --color-bad: var(--bad);
   --color-bad-soft: var(--bad-soft);
   --color-info: var(--info);
   --color-info-soft: var(--info-soft);
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
-  --radius-card: 14px;
-  --radius-control: 9px;
+  --radius-card: 22px;
+  --radius-control: 12px;
+  --shadow-card: var(--elev-card);
+  --shadow-float: var(--elev-float);
 }
 
 html {
-  color-scheme: light dark;
+  color-scheme: light;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
 }
 
 body {
-  background: var(--canvas);
+  background:
+    radial-gradient(1200px 600px at 85% -10%, color-mix(in oklab, var(--accent) 16%, transparent), transparent 60%),
+    radial-gradient(900px 500px at 10% 110%, color-mix(in oklab, var(--violet) 10%, transparent), transparent 60%),
+    linear-gradient(180deg, var(--canvas) 0%, var(--canvas-2) 100%);
   color: var(--ink);
   font-feature-settings: "ss01", "cv11";
   -webkit-font-smoothing: antialiased;
@@ -90,20 +126,68 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* The one signature motif: a double rule, like the line under a ledger total. */
-.ledger-rule {
-  border-bottom: 3px double var(--line-strong);
+/* Glass cards: frosted surface, hairline border, soft layered shadow. */
+.card {
+  background: var(--surface-glass);
+  border: 1px solid color-mix(in oklab, var(--line) 80%, white);
+  border-radius: var(--radius-card);
+  box-shadow: var(--elev-card);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+}
+[data-theme="dark"] .card {
+  border-color: var(--line);
+}
+
+/* The sidebar's deep navy, with a soft blue glow along its lower edge. */
+.navy-panel {
+  background:
+    radial-gradient(420px 320px at 0% 100%, rgb(37 99 235 / 0.45), transparent 70%),
+    radial-gradient(300px 260px at 100% 85%, rgb(59 130 246 / 0.25), transparent 70%),
+    linear-gradient(180deg, var(--navy) 0%, var(--navy-2) 100%);
+}
+
+/* A filled primary control, lit from the top. */
+.glow-button {
+  background: linear-gradient(180deg, var(--accent-2), var(--accent));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.35),
+    0 8px 20px -8px color-mix(in oklab, var(--accent) 70%, transparent);
 }
 
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
-  border-radius: 4px;
+  border-radius: 6px;
+}
+
+@keyframes wave-hand {
+  0%, 60%, 100% { transform: rotate(0deg); }
+  10%, 30% { transform: rotate(14deg); }
+  20% { transform: rotate(-8deg); }
+  40% { transform: rotate(-4deg); }
+  50% { transform: rotate(10deg); }
+}
+.wave-hand {
+  display: inline-block;
+  transform-origin: 70% 70%;
+  animation: wave-hand 2.4s ease-in-out 0.6s 2;
+}
+
+@keyframes shimmer {
+  from { background-position: -400px 0; }
+  to { background-position: 400px 0; }
+}
+.skeleton {
+  background: linear-gradient(90deg, var(--sunken) 0, color-mix(in oklab, var(--sunken) 60%, white) 40%, var(--sunken) 80%);
+  background-size: 800px 100%;
+  animation: shimmer 1.4s linear infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  * {
-    transition-duration: 0.01ms !important;
+  *, *::before, *::after {
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

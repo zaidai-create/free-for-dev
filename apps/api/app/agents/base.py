@@ -2,6 +2,7 @@
 
 import hashlib
 import io
+import os
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 from typing import Any
@@ -20,6 +21,15 @@ class Context:
     client: dict[str, Any]
     today: date = field(default_factory=date.today)
     follow_ups: list[dict[str, Any]] = field(default_factory=list)
+
+    @property
+    def stamp(self) -> dict[str, str]:
+        """created_at for rows this run writes. Normally the database clock decides. With
+        FINOPS_DEMO_BACKDATE=1 (demo seeding only) rows take their task's time instead, so a
+        demo history spread over months reads like one."""
+        if os.environ.get("FINOPS_DEMO_BACKDATE") == "1" and self.task.get("created_at"):
+            return {"created_at": self.task["created_at"]}
+        return {}
 
     @property
     def client_id(self) -> str:
@@ -47,6 +57,7 @@ class Context:
                 "summary": summary[:300],
                 "risk": risk,
                 "created_by": self.task.get("created_by"),
+                **self.stamp,
             },
         )[0]
 
@@ -66,6 +77,7 @@ class Context:
                 "body": body,
                 "provider": self.provider.name,
                 "created_by": self.task.get("created_by"),
+                **self.stamp,
             },
         )[0]
 

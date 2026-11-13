@@ -123,6 +123,7 @@ def run(ctx: Context) -> dict[str, Any]:
             "flags": flags,
             "total_paisa": total,
             "created_by": ctx.task.get("created_by"),
+            **ctx.stamp,
         },
     )[0]
     ctx.store.insert(

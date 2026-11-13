@@ -94,6 +94,7 @@ def run_task(store: Store, provider: Provider, task: dict[str, Any]) -> str:
                 "document_id": follow.pop("document_id", None),
                 "input": follow,
                 "created_by": task.get("created_by"),
+                **ctx.stamp,
             },
         )
     store.log(
