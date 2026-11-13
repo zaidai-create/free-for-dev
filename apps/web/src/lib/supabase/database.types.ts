@@ -163,14 +163,14 @@ isOneToOne: false
                   ]
                 },"bank_matches": {
                   Row: {
-                    "amount_difference_paisa": number,"bank_transaction_id": string,"client_id": string,"confidence": number,"created_at": string,"created_by": string | null,"date_difference_days": number,"id": string,"invoice_id": string | null,"journal_entry_id": string | null,"reasoning": string | null,"status": Database["public"]['Enums']["match_status"],"task_id": string | null,"updated_at": string
+                    "amount_difference_paisa": number,"bank_transaction_id": string,"client_id": string,"confidence": number,"created_at": string,"created_by": string | null,"date_difference_days": number,"id": string,"invoice_id": string | null,"journal_entry_id": string | null,"reasoning": string | null,"settlement_entry_id": string | null,"status": Database["public"]['Enums']["match_status"],"task_id": string | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount_difference_paisa"?: number,"bank_transaction_id": string,"client_id": string,"confidence": number,"created_at"?: string,"created_by"?: string | null,"date_difference_days"?: number,"id"?: string,"invoice_id"?: string | null,"journal_entry_id"?: string | null,"reasoning"?: string | null,"status"?: Database["public"]['Enums']["match_status"],"task_id"?: string | null,"updated_at"?: string
+                    "amount_difference_paisa"?: number,"bank_transaction_id": string,"client_id": string,"confidence": number,"created_at"?: string,"created_by"?: string | null,"date_difference_days"?: number,"id"?: string,"invoice_id"?: string | null,"journal_entry_id"?: string | null,"reasoning"?: string | null,"settlement_entry_id"?: string | null,"status"?: Database["public"]['Enums']["match_status"],"task_id"?: string | null,"updated_at"?: string
                   }
                   Update: {
-                    "amount_difference_paisa"?: number,"bank_transaction_id"?: string,"client_id"?: string,"confidence"?: number,"created_at"?: string,"created_by"?: string | null,"date_difference_days"?: number,"id"?: string,"invoice_id"?: string | null,"journal_entry_id"?: string | null,"reasoning"?: string | null,"status"?: Database["public"]['Enums']["match_status"],"task_id"?: string | null,"updated_at"?: string
+                    "amount_difference_paisa"?: number,"bank_transaction_id"?: string,"client_id"?: string,"confidence"?: number,"created_at"?: string,"created_by"?: string | null,"date_difference_days"?: number,"id"?: string,"invoice_id"?: string | null,"journal_entry_id"?: string | null,"reasoning"?: string | null,"settlement_entry_id"?: string | null,"status"?: Database["public"]['Enums']["match_status"],"task_id"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -194,6 +194,12 @@ isOneToOne: false
     },{
       foreignKeyName: "bank_matches_journal_entry_id_fkey"
       columns: ["journal_entry_id"]
+isOneToOne: false
+      referencedRelation: "journal_entries"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "bank_matches_settlement_entry_id_fkey"
+      columns: ["settlement_entry_id"]
 isOneToOne: false
       referencedRelation: "journal_entries"
       referencedColumns: ["id"]

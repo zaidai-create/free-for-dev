@@ -21,15 +21,32 @@ def _facts(ctx: Context, intent: str) -> tuple[list[str], list[dict]]:
     start, end = month_bounds(ctx.today)
     refs: list[dict] = []
     if intent in ("profit", "revenue", "expenses", "top_expenses"):
-        pnl = ledger.profit_and_loss(ledger.balances(ctx.store, ctx.client_id, start, end))
-        refs.append({"type": "ledger", "label": f"Posted entries {start:%d/%m/%Y} to {end:%d/%m/%Y}"})
-        lines = [
-            f"This month revenue is {format_rupees(pnl['revenue_paisa'])}, expenses {format_rupees(pnl['total_expenses_paisa'])} "
-            f"and {'profit' if pnl['net_profit_paisa'] >= 0 else 'loss'} {format_rupees(abs(pnl['net_profit_paisa']))}."
-        ]
-        for e in sorted(pnl["expenses"], key=lambda x: -x["amount_paisa"])[:3]:
-            lines.append(f"{e['name']} ({e['code']}): {format_rupees(e['amount_paisa'])}.")
-            refs.append({"type": "account", "label": f"{e['code']} {e['name']}"})
+        last_start, last_end = month_bounds(start - timedelta(days=1))
+        lines: list[str] = []
+        for label, a, b in (("This month so far", start, ctx.today), ("Last month", last_start, last_end)):
+            pnl = ledger.profit_and_loss(ledger.balances(ctx.store, ctx.client_id, a, b))
+            word = "profit" if pnl["net_profit_paisa"] >= 0 else "loss"
+            lines.append(
+                f"{label} ({a:%d/%m/%Y} to {b:%d/%m/%Y}): revenue {format_rupees(pnl['revenue_paisa'])}, "
+                f"expenses {format_rupees(pnl['total_expenses_paisa'])}, {word} {format_rupees(abs(pnl['net_profit_paisa']))}."
+            )
+            refs.append({"type": "ledger", "label": f"Posted entries {a:%d/%m/%Y} to {b:%d/%m/%Y}"})
+            if label == "Last month":
+                for e in sorted(pnl["expenses"], key=lambda x: -x["amount_paisa"])[:3]:
+                    lines.append(f"Last month {e['name']} ({e['code']}) was {format_rupees(e['amount_paisa'])}.")
+                    refs.append({"type": "account", "label": f"{e['code']} {e['name']}"})
+        drafts = ctx.store.select(
+            "journal_entries",
+            client_id=f"eq.{ctx.client_id}",
+            status="eq.draft",
+            entry_date=f"gte.{start.isoformat()}",
+            select="total_paisa",
+        )
+        if drafts:
+            lines.append(
+                f"{len(drafts)} entries from this month ({format_rupees(sum(d['total_paisa'] for d in drafts))}) are "
+                "still waiting for approval and are not counted yet."
+            )
         return lines, refs
 
     invoices = ctx.store.select(

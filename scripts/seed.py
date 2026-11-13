@@ -9,7 +9,6 @@ SEED_ALLOW_REMOTE=1 is set, because it uses the secret key and creates users.
 
 from __future__ import annotations
 
-import hashlib
 import os
 import sys
 from typing import Any
@@ -127,109 +126,13 @@ ACCOUNTS = [
 ]
 
 PERIODS = [
-    ("2026-09-01", "2026-09-30", "closed"),
-    ("2026-10-01", "2026-10-31", "in_review"),
+    ("2026-06-01", "2026-06-30", "open"),
+    ("2026-07-01", "2026-07-31", "open"),
+    ("2026-08-01", "2026-08-31", "open"),
+    ("2026-09-01", "2026-09-30", "open"),
+    ("2026-10-01", "2026-10-31", "open"),
     ("2026-11-01", "2026-11-30", "open"),
 ]
-
-# client name -> sample activity: (file name, type, document status, agent, task status,
-# confidence, error, approval summary, risk)
-ACTIVITY = {
-    "Indus Textile Traders": [
-        (
-            "gul-ahmed-inv-4471.pdf",
-            "bill",
-            "needs_review",
-            "bookkeeping",
-            "awaiting_review",
-            0.94,
-            None,
-            "Purchase of grey cloth from Gul Ahmed Fabrics, Rs 1,180,000",
-            "high",
-        ),
-        (
-            "k-electric-oct-2026.pdf",
-            "bill",
-            "needs_review",
-            "bookkeeping",
-            "awaiting_review",
-            0.97,
-            None,
-            "K-Electric bill for October, Rs 86,420",
-            "low",
-        ),
-        (
-            "hbl-statement-oct-2026.pdf",
-            "bank_statement",
-            "extracted",
-            "bank_reconciliation",
-            "awaiting_review",
-            0.88,
-            None,
-            "HBL October statement: 3 payments with no matching bill",
-            "medium",
-        ),
-        (
-            "tcs-courier-receipt.jpg",
-            "receipt",
-            "uploaded",
-            "document_intelligence",
-            "queued",
-            None,
-            None,
-            None,
-            None,
-        ),
-    ],
-    "Lahore Spice Foods": [
-        (
-            "national-foods-inv-0932.pdf",
-            "invoice",
-            "approved",
-            "bookkeeping",
-            "succeeded",
-            0.98,
-            None,
-            None,
-            None,
-        ),
-        (
-            "sngpl-gas-bill-oct.pdf",
-            "bill",
-            "failed",
-            "document_intelligence",
-            "failed",
-            None,
-            "Scan too faint to read the amount; a clearer copy is needed.",
-            None,
-            None,
-        ),
-        (
-            "meezan-statement-oct-2026.pdf",
-            "bank_statement",
-            "processing",
-            "bank_reconciliation",
-            "running",
-            None,
-            None,
-            None,
-            None,
-        ),
-    ],
-    "Margalla IT Solutions": [
-        (
-            "office-rent-nov-2026.pdf",
-            "bill",
-            "needs_review",
-            "bookkeeping",
-            "awaiting_review",
-            0.91,
-            None,
-            "Office rent for November, Blue Area, Rs 185,000",
-            "medium",
-        ),
-    ],
-}
 
 
 class Api:
@@ -286,9 +189,7 @@ def main() -> None:
     partner = user_id[STAFF[0][0]]
 
     # Clients
-    existing = {
-        c["name"]: c["id"] for c in api.rest("GET", "/clients", params={"select": "id,name"})
-    }
+    existing = {c["name"]: c["id"] for c in api.rest("GET", "/clients", params={"select": "id,name"})}
     for client in CLIENTS:
         if client["name"] not in existing:
             row = api.rest(
@@ -352,60 +253,6 @@ def main() -> None:
             ],
             headers={"Prefer": "resolution=ignore-duplicates"},
         )
-
-    # Sample agent activity (records only; real files arrive with Stage 2)
-    for name, items in ACTIVITY.items():
-        client_id = existing[name]
-        if api.rest("GET", "/agent_tasks", params={"client_id": f"eq.{client_id}", "limit": "1"}):
-            continue
-        accountant = user_id[ASSIGNMENTS[name][0][0]]
-        for index, item in enumerate(items):
-            filename, doc_type, doc_status, agent, status, confidence, error, summary, risk = item
-            document = api.rest(
-                "POST",
-                "/documents",
-                json={
-                    "client_id": client_id,
-                    "storage_path": f"{client_id}/sample/{filename}",
-                    "original_filename": filename,
-                    "mime_type": "image/jpeg" if filename.endswith(".jpg") else "application/pdf",
-                    "size_bytes": 180_000 + index * 37_500,
-                    "sha256": hashlib.sha256(f"{name}/{filename}".encode()).hexdigest(),
-                    "doc_type": doc_type,
-                    "status": doc_status,
-                    "uploaded_by": accountant,
-                },
-                headers={"Prefer": "return=representation"},
-            )[0]
-            task = api.rest(
-                "POST",
-                "/agent_tasks",
-                json={
-                    "client_id": client_id,
-                    "agent": agent,
-                    "status": status,
-                    "document_id": document["id"],
-                    "confidence": confidence,
-                    "error": error,
-                    "attempts": 0 if status == "queued" else 1,
-                    "created_by": accountant,
-                },
-                headers={"Prefer": "return=representation"},
-            )[0]
-            if summary:
-                api.rest(
-                    "POST",
-                    "/approvals",
-                    json={
-                        "client_id": client_id,
-                        "task_id": task["id"],
-                        "subject_type": "bank_reconciliation"
-                        if agent == "bank_reconciliation"
-                        else "journal_draft",
-                        "summary": summary,
-                        "risk": risk,
-                    },
-                )
 
     print(f"Seeded {len(STAFF)} people and {len(existing)} clients into {URL}.")
     print("Sign in as ayesha.siddiqui@demo-firm.test (partner) with SEED_PASSWORD.")

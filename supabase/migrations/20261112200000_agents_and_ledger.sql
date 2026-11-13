@@ -266,6 +266,9 @@ create table public.bank_matches (
   amount_difference_paisa bigint not null default 0,
   date_difference_days integer not null default 0,
   reasoning text,
+  -- The draft entry that records the money moving (Dr Bank / Cr Receivables, and so on).
+  -- It is posted when a person confirms the match, and rejected with it.
+  settlement_entry_id uuid references public.journal_entries (id),
   status public.match_status not null default 'proposed',
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
@@ -277,6 +280,7 @@ create index bank_matches_client_idx on public.bank_matches (client_id, status);
 create index bank_matches_invoice_idx on public.bank_matches (invoice_id);
 create index bank_matches_journal_idx on public.bank_matches (journal_entry_id);
 create index bank_matches_task_idx on public.bank_matches (task_id);
+create index bank_matches_settlement_idx on public.bank_matches (settlement_entry_id);
 create index bank_matches_created_by_idx on public.bank_matches (created_by);
 create trigger bank_matches_set_updated_at before update on public.bank_matches
   for each row execute function private.set_updated_at();
@@ -575,17 +579,26 @@ begin
         where id = v.subject_id and status = 'proposed'
         returning * into v_match;
         if v_approved and v_match.id is not null then
+          if v_match.settlement_entry_id is not null then
+            perform private.post_journal_entry(v_match.settlement_entry_id, v_actor);
+          end if;
           update public.bank_transactions set status = 'matched' where id = v_match.bank_transaction_id;
           if v_match.invoice_id is not null then
+            -- A difference within the agent's tolerance was booked to bank charges or other
+            -- income by the settlement entry, so the invoice is settled by what was outstanding.
             update public.invoices i
-            set paid_paisa = least(i.total_paisa, i.paid_paisa + abs(t.amount_paisa)),
+            set paid_paisa = least(i.total_paisa,
+                  i.paid_paisa + abs(t.amount_paisa) - v_match.amount_difference_paisa),
                 status = case
-                  when i.paid_paisa + abs(t.amount_paisa) >= i.total_paisa then 'paid'
+                  when i.paid_paisa + abs(t.amount_paisa) - v_match.amount_difference_paisa >= i.total_paisa
+                    then 'paid'
                   else 'partially_paid' end::public.invoice_status
             from public.bank_transactions t
             where i.id = v_match.invoice_id and t.id = v_match.bank_transaction_id;
           end if;
         elsif v_match.id is not null then
+          update public.journal_entries set status = 'rejected'
+          where id = v_match.settlement_entry_id and status = 'draft';
           update public.bank_transactions set status = 'exception'
           where id = v_match.bank_transaction_id and status = 'unmatched';
         end if;

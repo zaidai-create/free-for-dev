@@ -78,11 +78,20 @@ def run(ctx: Context) -> dict[str, Any]:
         "documents", client_id=f"eq.{ctx.client_id}", status="in.(needs_review,failed)", select="original_filename"
     )
     missing += [{"memo": f"Document not yet read: {d['original_filename']}"} for d in unread]
-    if ctx.materiality:
-        for e in entries:
-            if e["total_paisa"] >= ctx.materiality and "cash" in e["memo"].lower():
+    if ctx.materiality and entries:
+        cash_lines = ctx.store.select(
+            "journal_lines",
+            client_id=f"eq.{ctx.client_id}",
+            entry_id=f"in.({','.join(e['id'] for e in entries)})",
+            select="entry_id,debit_paisa,credit_paisa,accounts!inner(code)",
+            **{"accounts.code": "eq.1100"},
+        )
+        memo_of = {e["id"]: e["memo"] for e in entries}
+        for cl in cash_lines:
+            amount = cl["debit_paisa"] or cl["credit_paisa"]
+            if amount >= ctx.materiality:
                 flags.append(
-                    f"Large cash transaction for professional review: {e['memo']} {format_rupees(e['total_paisa'])}."
+                    f"Large cash transaction for professional review: {memo_of[cl['entry_id']]} {format_rupees(amount)}."
                 )
     if not any(r["status"] == "approved" for r in rules):
         flags.append("No tax rules are approved yet. Only sales tax recorded in the books is shown.")

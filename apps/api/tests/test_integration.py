@@ -71,16 +71,12 @@ def test_accountant_can_queue_a_task_only_for_their_own_client(api):
     # Bilal is not assigned to Margalla, so he cannot even see it.
     assert client_id(bilal, "Margalla IT Solutions") is None
 
-    created = api.post(
-        "/v1/tasks", headers=bilal, json={"client_id": own, "agent": "document_intelligence"}
-    )
+    created = api.post("/v1/tasks", headers=bilal, json={"client_id": own, "agent": "document_intelligence"})
     assert created.status_code == 201
     assert created.json()["status"] == "queued"
     assert api.get(f"/v1/tasks/{created.json()['id']}", headers=bilal).status_code == 200
 
-    refused = api.post(
-        "/v1/tasks", headers=bilal, json={"client_id": other, "agent": "document_intelligence"}
-    )
+    refused = api.post("/v1/tasks", headers=bilal, json={"client_id": other, "agent": "document_intelligence"})
     assert refused.status_code == 403
 
     # Hamza works on other clients and must not be able to read Bilal's task.
@@ -92,7 +88,14 @@ def test_only_the_reviewer_can_decide_and_only_once(api):
     partner = sign_in("ayesha.siddiqui@demo-firm.test")
     pending = httpx.get(
         f"{URL}/rest/v1/approvals",
-        params={"status": "eq.pending", "summary": "like.K-Electric*", "select": "id"},
+        params={
+            "status": "eq.pending",
+            "subject_type": "eq.journal_draft",
+            "summary": "like.Bill*",
+            "clients.name": "eq.Indus Textile Traders",
+            "select": "id,clients!inner(name)",
+            "limit": "1",
+        },
         headers={**partner, "apikey": KEY},
     ).json()
     if not pending:

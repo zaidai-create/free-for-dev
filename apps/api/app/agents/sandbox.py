@@ -273,7 +273,7 @@ ACCOUNT_RULES: list[tuple[str, tuple[str, ...]]] = [
     ("5300", ("rent", "lease", "office space")),
     ("5400", ("freight", "cartage", "courier", "tcs", "leopards", "m&p", "transport", "loading")),
     ("5200", ("salary", "salaries", "wages", "payroll")),
-    ("5500", ("bank charges", "service charges", "commission", "sms alert")),
+    ("5500", ("bank charges", "bank service charges", "service charges", "commission", "sms alert", "excise duty")),
     ("5100", ("cloth", "fabric", "yarn", "grey", "cotton", "raw material", "spices", "stock", "goods", "purchase")),
 ]
 

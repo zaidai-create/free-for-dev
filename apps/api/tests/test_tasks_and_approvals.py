@@ -52,9 +52,7 @@ def test_caller_cannot_set_status_or_owner(client, make_token):
 
 
 def test_unknown_agent_is_rejected(client, make_token):
-    response = client.post(
-        "/v1/tasks", headers=auth(make_token()), json={"client_id": CLIENT_ID, "agent": "payments"}
-    )
+    response = client.post("/v1/tasks", headers=auth(make_token()), json={"client_id": CLIENT_ID, "agent": "payments"})
     assert response.status_code == 422
 
 
