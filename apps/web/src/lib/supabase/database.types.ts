@@ -31,16 +31,68 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"agent_tasks": {
+                },"agent_events": {
                   Row: {
-                    "agent": Database["public"]['Enums']["agent_kind"],"attempts": number,"client_id": string,"confidence": number | null,"created_at": string,"created_by": string | null,"document_id": string | null,"error": string | null,"finished_at": string | null,"id": string,"input": NonNullable<Json>,"output": Json | null,"parent_task_id": string | null,"started_at": string | null,"status": Database["public"]['Enums']["task_status"],"updated_at": string
+                    "client_id": string,"created_at": string,"data": NonNullable<Json>,"id": number,"level": Database["public"]['Enums']["event_level"],"message": string,"task_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "agent": Database["public"]['Enums']["agent_kind"],"attempts"?: number,"client_id": string,"confidence"?: number | null,"created_at"?: string,"created_by"?: string | null,"document_id"?: string | null,"error"?: string | null,"finished_at"?: string | null,"id"?: string,"input"?: NonNullable<Json>,"output"?: Json | null,"parent_task_id"?: string | null,"started_at"?: string | null,"status"?: Database["public"]['Enums']["task_status"],"updated_at"?: string
+                    "client_id": string,"created_at"?: string,"data"?: NonNullable<Json>,"id"?: never,"level"?: Database["public"]['Enums']["event_level"],"message": string,"task_id": string
                   }
                   Update: {
-                    "agent"?: Database["public"]['Enums']["agent_kind"],"attempts"?: number,"client_id"?: string,"confidence"?: number | null,"created_at"?: string,"created_by"?: string | null,"document_id"?: string | null,"error"?: string | null,"finished_at"?: string | null,"id"?: string,"input"?: NonNullable<Json>,"output"?: Json | null,"parent_task_id"?: string | null,"started_at"?: string | null,"status"?: Database["public"]['Enums']["task_status"],"updated_at"?: string
+                    "client_id"?: string,"created_at"?: string,"data"?: NonNullable<Json>,"id"?: never,"level"?: Database["public"]['Enums']["event_level"],"message"?: string,"task_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "agent_events_client_id_fkey"
+      columns: ["client_id"]
+isOneToOne: false
+      referencedRelation: "clients"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "agent_events_task_id_fkey"
+      columns: ["task_id"]
+isOneToOne: false
+      referencedRelation: "agent_tasks"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"agent_outputs": {
+                  Row: {
+                    "agent": Database["public"]['Enums']["agent_kind"],"body": NonNullable<Json>,"client_id": string,"created_at": string,"created_by": string | null,"id": string,"kind": string,"period_end": string | null,"period_start": string | null,"provider": Database["public"]['Enums']["ai_provider"],"task_id": string | null,"title": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "agent": Database["public"]['Enums']["agent_kind"],"body": NonNullable<Json>,"client_id": string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"kind": string,"period_end"?: string | null,"period_start"?: string | null,"provider": Database["public"]['Enums']["ai_provider"],"task_id"?: string | null,"title": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "agent"?: Database["public"]['Enums']["agent_kind"],"body"?: NonNullable<Json>,"client_id"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"kind"?: string,"period_end"?: string | null,"period_start"?: string | null,"provider"?: Database["public"]['Enums']["ai_provider"],"task_id"?: string | null,"title"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "agent_outputs_client_id_fkey"
+      columns: ["client_id"]
+isOneToOne: false
+      referencedRelation: "clients"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "agent_outputs_task_id_fkey"
+      columns: ["task_id"]
+isOneToOne: false
+      referencedRelation: "agent_tasks"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"agent_tasks": {
+                  Row: {
+                    "agent": Database["public"]['Enums']["agent_kind"],"attempts": number,"client_id": string,"confidence": number | null,"created_at": string,"created_by": string | null,"document_id": string | null,"error": string | null,"finished_at": string | null,"id": string,"input": NonNullable<Json>,"next_attempt_at": string | null,"output": Json | null,"parent_task_id": string | null,"provider": Database["public"]['Enums']["ai_provider"] | null,"started_at": string | null,"status": Database["public"]['Enums']["task_status"],"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "agent": Database["public"]['Enums']["agent_kind"],"attempts"?: number,"client_id": string,"confidence"?: number | null,"created_at"?: string,"created_by"?: string | null,"document_id"?: string | null,"error"?: string | null,"finished_at"?: string | null,"id"?: string,"input"?: NonNullable<Json>,"next_attempt_at"?: string | null,"output"?: Json | null,"parent_task_id"?: string | null,"provider"?: Database["public"]['Enums']["ai_provider"] | null,"started_at"?: string | null,"status"?: Database["public"]['Enums']["task_status"],"updated_at"?: string
+                  }
+                  Update: {
+                    "agent"?: Database["public"]['Enums']["agent_kind"],"attempts"?: number,"client_id"?: string,"confidence"?: number | null,"created_at"?: string,"created_by"?: string | null,"document_id"?: string | null,"error"?: string | null,"finished_at"?: string | null,"id"?: string,"input"?: NonNullable<Json>,"next_attempt_at"?: string | null,"output"?: Json | null,"parent_task_id"?: string | null,"provider"?: Database["public"]['Enums']["ai_provider"] | null,"started_at"?: string | null,"status"?: Database["public"]['Enums']["task_status"],"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -109,6 +161,76 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"bank_matches": {
+                  Row: {
+                    "amount_difference_paisa": number,"bank_transaction_id": string,"client_id": string,"confidence": number,"created_at": string,"created_by": string | null,"date_difference_days": number,"id": string,"invoice_id": string | null,"journal_entry_id": string | null,"reasoning": string | null,"status": Database["public"]['Enums']["match_status"],"task_id": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_difference_paisa"?: number,"bank_transaction_id": string,"client_id": string,"confidence": number,"created_at"?: string,"created_by"?: string | null,"date_difference_days"?: number,"id"?: string,"invoice_id"?: string | null,"journal_entry_id"?: string | null,"reasoning"?: string | null,"status"?: Database["public"]['Enums']["match_status"],"task_id"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "amount_difference_paisa"?: number,"bank_transaction_id"?: string,"client_id"?: string,"confidence"?: number,"created_at"?: string,"created_by"?: string | null,"date_difference_days"?: number,"id"?: string,"invoice_id"?: string | null,"journal_entry_id"?: string | null,"reasoning"?: string | null,"status"?: Database["public"]['Enums']["match_status"],"task_id"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "bank_matches_bank_transaction_id_fkey"
+      columns: ["bank_transaction_id"]
+isOneToOne: false
+      referencedRelation: "bank_transactions"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "bank_matches_client_id_fkey"
+      columns: ["client_id"]
+isOneToOne: false
+      referencedRelation: "clients"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "bank_matches_invoice_id_fkey"
+      columns: ["invoice_id"]
+isOneToOne: false
+      referencedRelation: "invoices"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "bank_matches_journal_entry_id_fkey"
+      columns: ["journal_entry_id"]
+isOneToOne: false
+      referencedRelation: "journal_entries"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "bank_matches_task_id_fkey"
+      columns: ["task_id"]
+isOneToOne: false
+      referencedRelation: "agent_tasks"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"bank_transactions": {
+                  Row: {
+                    "amount_paisa": number,"balance_paisa": number | null,"bank_account": string,"client_id": string,"created_at": string,"created_by": string | null,"dedupe_key": string,"description": string,"document_id": string | null,"id": string,"note": string | null,"reference": string | null,"status": Database["public"]['Enums']["bank_txn_status"],"txn_date": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "amount_paisa": number,"balance_paisa"?: number | null,"bank_account"?: string,"client_id": string,"created_at"?: string,"created_by"?: string | null,"dedupe_key": string,"description": string,"document_id"?: string | null,"id"?: string,"note"?: string | null,"reference"?: string | null,"status"?: Database["public"]['Enums']["bank_txn_status"],"txn_date": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "amount_paisa"?: number,"balance_paisa"?: number | null,"bank_account"?: string,"client_id"?: string,"created_at"?: string,"created_by"?: string | null,"dedupe_key"?: string,"description"?: string,"document_id"?: string | null,"id"?: string,"note"?: string | null,"reference"?: string | null,"status"?: Database["public"]['Enums']["bank_txn_status"],"txn_date"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "bank_transactions_client_id_fkey"
+      columns: ["client_id"]
+isOneToOne: false
+      referencedRelation: "clients"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "bank_transactions_document_id_fkey"
+      columns: ["document_id"]
+isOneToOne: false
+      referencedRelation: "documents"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"client_members": {
                   Row: {
                     "client_id": string,"created_at": string,"created_by": string | null,"role": Database["public"]['Enums']["client_member_role"],"updated_at": string,"user_id": string
@@ -149,6 +271,64 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"compliance_deadlines": {
+                  Row: {
+                    "client_id": string,"created_at": string,"created_by": string | null,"done_at": string | null,"due_date": string,"id": string,"note": string | null,"title": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "client_id": string,"created_at"?: string,"created_by"?: string | null,"done_at"?: string | null,"due_date": string,"id"?: string,"note"?: string | null,"title": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "client_id"?: string,"created_at"?: string,"created_by"?: string | null,"done_at"?: string | null,"due_date"?: string,"id"?: string,"note"?: string | null,"title"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "compliance_deadlines_client_id_fkey"
+      columns: ["client_id"]
+isOneToOne: false
+      referencedRelation: "clients"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"document_extractions": {
+                  Row: {
+                    "client_id": string,"created_at": string,"created_by": string | null,"currency": string,"customer_name": string | null,"doc_type": Database["public"]['Enums']["document_type"],"document_id": string,"due_date": string | null,"duplicate_of": string | null,"field_confidence": NonNullable<Json>,"invoice_date": string | null,"invoice_number": string | null,"line_items": NonNullable<Json>,"missing_fields": (string)[],"overall_confidence": number | null,"provider": Database["public"]['Enums']["ai_provider"],"subtotal_paisa": number | null,"task_id": string | null,"tax_paisa": number | null,"total_paisa": number | null,"updated_at": string,"vendor_name": string | null,"vendor_ntn": string | null,"warnings": NonNullable<Json>
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "client_id": string,"created_at"?: string,"created_by"?: string | null,"currency"?: string,"customer_name"?: string | null,"doc_type": Database["public"]['Enums']["document_type"],"document_id": string,"due_date"?: string | null,"duplicate_of"?: string | null,"field_confidence"?: NonNullable<Json>,"invoice_date"?: string | null,"invoice_number"?: string | null,"line_items"?: NonNullable<Json>,"missing_fields"?: (string)[],"overall_confidence"?: number | null,"provider": Database["public"]['Enums']["ai_provider"],"subtotal_paisa"?: number | null,"task_id"?: string | null,"tax_paisa"?: number | null,"total_paisa"?: number | null,"updated_at"?: string,"vendor_name"?: string | null,"vendor_ntn"?: string | null,"warnings"?: NonNullable<Json>
+                  }
+                  Update: {
+                    "client_id"?: string,"created_at"?: string,"created_by"?: string | null,"currency"?: string,"customer_name"?: string | null,"doc_type"?: Database["public"]['Enums']["document_type"],"document_id"?: string,"due_date"?: string | null,"duplicate_of"?: string | null,"field_confidence"?: NonNullable<Json>,"invoice_date"?: string | null,"invoice_number"?: string | null,"line_items"?: NonNullable<Json>,"missing_fields"?: (string)[],"overall_confidence"?: number | null,"provider"?: Database["public"]['Enums']["ai_provider"],"subtotal_paisa"?: number | null,"task_id"?: string | null,"tax_paisa"?: number | null,"total_paisa"?: number | null,"updated_at"?: string,"vendor_name"?: string | null,"vendor_ntn"?: string | null,"warnings"?: NonNullable<Json>
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "document_extractions_client_id_fkey"
+      columns: ["client_id"]
+isOneToOne: false
+      referencedRelation: "clients"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "document_extractions_document_id_fkey"
+      columns: ["document_id"]
+isOneToOne: true
+      referencedRelation: "documents"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "document_extractions_duplicate_of_fkey"
+      columns: ["duplicate_of"]
+isOneToOne: false
+      referencedRelation: "documents"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "document_extractions_task_id_fkey"
+      columns: ["task_id"]
+isOneToOne: false
+      referencedRelation: "agent_tasks"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"documents": {
                   Row: {
                     "client_id": string,"created_at": string,"doc_type": Database["public"]['Enums']["document_type"],"id": string,"mime_type": string,"original_filename": string,"sha256": string,"size_bytes": number,"status": Database["public"]['Enums']["document_status"],"storage_path": string,"updated_at": string,"uploaded_by": string | null
@@ -169,6 +349,108 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"invoices": {
+                  Row: {
+                    "client_id": string,"counterparty": string,"created_at": string,"created_by": string | null,"deleted_at": string | null,"document_id": string | null,"due_date": string,"id": string,"issue_date": string,"journal_entry_id": string | null,"kind": Database["public"]['Enums']["invoice_kind"],"number": string,"paid_paisa": number,"status": Database["public"]['Enums']["invoice_status"],"total_paisa": number,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "client_id": string,"counterparty": string,"created_at"?: string,"created_by"?: string | null,"deleted_at"?: string | null,"document_id"?: string | null,"due_date": string,"id"?: string,"issue_date": string,"journal_entry_id"?: string | null,"kind": Database["public"]['Enums']["invoice_kind"],"number": string,"paid_paisa"?: number,"status"?: Database["public"]['Enums']["invoice_status"],"total_paisa": number,"updated_at"?: string
+                  }
+                  Update: {
+                    "client_id"?: string,"counterparty"?: string,"created_at"?: string,"created_by"?: string | null,"deleted_at"?: string | null,"document_id"?: string | null,"due_date"?: string,"id"?: string,"issue_date"?: string,"journal_entry_id"?: string | null,"kind"?: Database["public"]['Enums']["invoice_kind"],"number"?: string,"paid_paisa"?: number,"status"?: Database["public"]['Enums']["invoice_status"],"total_paisa"?: number,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "invoices_client_id_fkey"
+      columns: ["client_id"]
+isOneToOne: false
+      referencedRelation: "clients"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "invoices_document_id_fkey"
+      columns: ["document_id"]
+isOneToOne: false
+      referencedRelation: "documents"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "invoices_journal_entry_id_fkey"
+      columns: ["journal_entry_id"]
+isOneToOne: false
+      referencedRelation: "journal_entries"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"journal_entries": {
+                  Row: {
+                    "client_id": string,"confidence": number | null,"created_at": string,"created_by": string | null,"deleted_at": string | null,"entry_date": string,"flags": NonNullable<Json>,"id": string,"memo": string,"posted_at": string | null,"posted_by": string | null,"reasoning": string | null,"reversal_of": string | null,"source_document_id": string | null,"status": Database["public"]['Enums']["journal_status"],"task_id": string | null,"total_paisa": number,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "client_id": string,"confidence"?: number | null,"created_at"?: string,"created_by"?: string | null,"deleted_at"?: string | null,"entry_date": string,"flags"?: NonNullable<Json>,"id"?: string,"memo": string,"posted_at"?: string | null,"posted_by"?: string | null,"reasoning"?: string | null,"reversal_of"?: string | null,"source_document_id"?: string | null,"status"?: Database["public"]['Enums']["journal_status"],"task_id"?: string | null,"total_paisa"?: number,"updated_at"?: string
+                  }
+                  Update: {
+                    "client_id"?: string,"confidence"?: number | null,"created_at"?: string,"created_by"?: string | null,"deleted_at"?: string | null,"entry_date"?: string,"flags"?: NonNullable<Json>,"id"?: string,"memo"?: string,"posted_at"?: string | null,"posted_by"?: string | null,"reasoning"?: string | null,"reversal_of"?: string | null,"source_document_id"?: string | null,"status"?: Database["public"]['Enums']["journal_status"],"task_id"?: string | null,"total_paisa"?: number,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "journal_entries_client_id_fkey"
+      columns: ["client_id"]
+isOneToOne: false
+      referencedRelation: "clients"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "journal_entries_reversal_of_fkey"
+      columns: ["reversal_of"]
+isOneToOne: false
+      referencedRelation: "journal_entries"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "journal_entries_source_document_id_fkey"
+      columns: ["source_document_id"]
+isOneToOne: false
+      referencedRelation: "documents"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "journal_entries_task_id_fkey"
+      columns: ["task_id"]
+isOneToOne: false
+      referencedRelation: "agent_tasks"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"journal_lines": {
+                  Row: {
+                    "account_id": string,"client_id": string,"created_at": string,"created_by": string | null,"credit_paisa": number,"debit_paisa": number,"description": string | null,"entry_id": string,"id": string,"line_no": number,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "account_id": string,"client_id": string,"created_at"?: string,"created_by"?: string | null,"credit_paisa"?: number,"debit_paisa"?: number,"description"?: string | null,"entry_id": string,"id"?: string,"line_no"?: number,"updated_at"?: string
+                  }
+                  Update: {
+                    "account_id"?: string,"client_id"?: string,"created_at"?: string,"created_by"?: string | null,"credit_paisa"?: number,"debit_paisa"?: number,"description"?: string | null,"entry_id"?: string,"id"?: string,"line_no"?: number,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "journal_lines_account_id_fkey"
+      columns: ["account_id"]
+isOneToOne: false
+      referencedRelation: "accounts"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "journal_lines_client_id_fkey"
+      columns: ["client_id"]
+isOneToOne: false
+      referencedRelation: "clients"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "journal_lines_entry_id_fkey"
+      columns: ["entry_id"]
+isOneToOne: false
+      referencedRelation: "journal_entries"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"profiles": {
                   Row: {
                     "created_at": string,"email": string,"firm_role": Database["public"]['Enums']["firm_role"],"full_name": string,"id": string,"is_active": boolean,"updated_at": string
@@ -182,6 +464,38 @@ isOneToOne: false
                   }
                   Relationships: [
                     
+                  ]
+                },"reminder_drafts": {
+                  Row: {
+                    "body": string,"channel": string,"client_id": string,"created_at": string,"created_by": string | null,"id": string,"invoice_id": string,"status": Database["public"]['Enums']["draft_status"],"subject": string | null,"task_id": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "body": string,"channel"?: string,"client_id": string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"invoice_id": string,"status"?: Database["public"]['Enums']["draft_status"],"subject"?: string | null,"task_id"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "body"?: string,"channel"?: string,"client_id"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"invoice_id"?: string,"status"?: Database["public"]['Enums']["draft_status"],"subject"?: string | null,"task_id"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "reminder_drafts_client_id_fkey"
+      columns: ["client_id"]
+isOneToOne: false
+      referencedRelation: "clients"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "reminder_drafts_invoice_id_fkey"
+      columns: ["invoice_id"]
+isOneToOne: false
+      referencedRelation: "invoices"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "reminder_drafts_task_id_fkey"
+      columns: ["task_id"]
+isOneToOne: false
+      referencedRelation: "agent_tasks"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"reporting_periods": {
                   Row: {
@@ -203,13 +517,117 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"tax_rules": {
+                  Row: {
+                    "applies_to_account_codes": (string)[],"approved_at": string | null,"approved_by": string | null,"client_id": string | null,"code": string,"created_at": string,"created_by": string | null,"effective_from": string,"effective_to": string | null,"id": string,"name": string,"rate_basis_points": number | null,"source_note": string,"status": Database["public"]['Enums']["rule_status"],"tax_kind": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "applies_to_account_codes"?: (string)[],"approved_at"?: string | null,"approved_by"?: string | null,"client_id"?: string | null,"code": string,"created_at"?: string,"created_by"?: string | null,"effective_from": string,"effective_to"?: string | null,"id"?: string,"name": string,"rate_basis_points"?: number | null,"source_note"?: string,"status"?: Database["public"]['Enums']["rule_status"],"tax_kind": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "applies_to_account_codes"?: (string)[],"approved_at"?: string | null,"approved_by"?: string | null,"client_id"?: string | null,"code"?: string,"created_at"?: string,"created_by"?: string | null,"effective_from"?: string,"effective_to"?: string | null,"id"?: string,"name"?: string,"rate_basis_points"?: number | null,"source_note"?: string,"status"?: Database["public"]['Enums']["rule_status"],"tax_kind"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "tax_rules_client_id_fkey"
+      columns: ["client_id"]
+isOneToOne: false
+      referencedRelation: "clients"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"tax_workpapers": {
+                  Row: {
+                    "client_id": string,"created_at": string,"created_by": string | null,"figures": NonNullable<Json>,"id": string,"missing_documents": NonNullable<Json>,"period_id": string | null,"review_flags": NonNullable<Json>,"status": Database["public"]['Enums']["draft_status"],"task_id": string | null,"title": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "client_id": string,"created_at"?: string,"created_by"?: string | null,"figures"?: NonNullable<Json>,"id"?: string,"missing_documents"?: NonNullable<Json>,"period_id"?: string | null,"review_flags"?: NonNullable<Json>,"status"?: Database["public"]['Enums']["draft_status"],"task_id"?: string | null,"title": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "client_id"?: string,"created_at"?: string,"created_by"?: string | null,"figures"?: NonNullable<Json>,"id"?: string,"missing_documents"?: NonNullable<Json>,"period_id"?: string | null,"review_flags"?: NonNullable<Json>,"status"?: Database["public"]['Enums']["draft_status"],"task_id"?: string | null,"title"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "tax_workpapers_client_id_fkey"
+      columns: ["client_id"]
+isOneToOne: false
+      referencedRelation: "clients"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "tax_workpapers_period_id_fkey"
+      columns: ["period_id"]
+isOneToOne: false
+      referencedRelation: "reporting_periods"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "tax_workpapers_task_id_fkey"
+      columns: ["task_id"]
+isOneToOne: false
+      referencedRelation: "agent_tasks"
+      referencedColumns: ["id"]
+    }
+                  ]
                 }
           }
           Views: {
             [_ in never]: never
           }
           Functions: {
-            "dashboard_overview":
+            "approve_tax_rule":
+{ Args: { "p_rate_basis_points": number,"p_rule_id": string,"p_source_note": string }; Returns: {
+              "applies_to_account_codes": (string)[],
+"approved_at": string | null,
+"approved_by": string | null,
+"client_id": string | null,
+"code": string,
+"created_at": string,
+"created_by": string | null,
+"effective_from": string,
+"effective_to": string | null,
+"id": string,
+"name": string,
+"rate_basis_points": number | null,
+"source_note": string,
+"status": Database["public"]['Enums']["rule_status"],
+"tax_kind": string,
+"updated_at": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "tax_rules"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"claim_agent_task":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "agent": Database["public"]['Enums']["agent_kind"],
+"attempts": number,
+"client_id": string,
+"confidence": number | null,
+"created_at": string,
+"created_by": string | null,
+"document_id": string | null,
+"error": string | null,
+"finished_at": string | null,
+"id": string,
+"input": NonNullable<Json>,
+"next_attempt_at": string | null,
+"output": Json | null,
+"parent_task_id": string | null,
+"provider": Database["public"]['Enums']["ai_provider"] | null,
+"started_at": string | null,
+"status": Database["public"]['Enums']["task_status"],
+"updated_at": string
+            }[]
+                          SetofOptions: {
+        from: "*"
+        to: "agent_tasks"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
+"dashboard_overview":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
 "decide_approval":
@@ -234,10 +652,42 @@ isOneToOne: false
         to: "approvals"
         isOneToOne: true
         isSetofReturn: false
+      } },
+"ledger_monthly":
+{ Args: { "p_client_id"?: string,"p_from"?: string,"p_to"?: string }; Returns: {
+              "account_code": string,"account_id": string,"account_name": string,"account_type": Database["public"]['Enums']["account_type"],"client_id": string,"credit_paisa": number,"debit_paisa": number,"month": string
+            }[]
+                           },
+"reverse_journal_entry":
+{ Args: { "p_entry_id": string,"p_reason": string }; Returns: {
+              "client_id": string,
+"confidence": number | null,
+"created_at": string,
+"created_by": string | null,
+"deleted_at": string | null,
+"entry_date": string,
+"flags": NonNullable<Json>,
+"id": string,
+"memo": string,
+"posted_at": string | null,
+"posted_by": string | null,
+"reasoning": string | null,
+"reversal_of": string | null,
+"source_document_id": string | null,
+"status": Database["public"]['Enums']["journal_status"],
+"task_id": string | null,
+"total_paisa": number,
+"updated_at": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "journal_entries"
+        isOneToOne: true
+        isSetofReturn: false
       } }
           }
           Enums: {
-            "account_type": "asset"|"liability"|"equity"|"income"|"expense","actor_kind": "user"|"agent"|"system","agent_kind": "document_intelligence"|"bookkeeping"|"bank_reconciliation"|"payables_receivables"|"financial_reporting"|"cfo_intelligence"|"tax_preparation"|"audit_evidence"|"orchestrator","approval_status": "pending"|"approved"|"rejected","client_member_role": "accountant"|"reviewer"|"client_viewer","client_status": "onboarding"|"active"|"paused"|"archived","document_status": "uploaded"|"processing"|"extracted"|"needs_review"|"approved"|"rejected"|"failed","document_type": "invoice"|"bill"|"receipt"|"bank_statement"|"other"|"unknown","firm_role": "admin"|"staff"|"external","period_status": "open"|"in_review"|"closed","risk_level": "low"|"medium"|"high","service_plan": "bookkeeping"|"bookkeeping_tax"|"full_finance","task_status": "queued"|"running"|"awaiting_review"|"succeeded"|"failed"|"cancelled"
+            "account_type": "asset"|"liability"|"equity"|"income"|"expense","actor_kind": "user"|"agent"|"system","agent_kind": "document_intelligence"|"bookkeeping"|"bank_reconciliation"|"payables_receivables"|"financial_reporting"|"cfo_intelligence"|"tax_preparation"|"audit_evidence"|"orchestrator","ai_provider": "claude"|"sandbox","approval_status": "pending"|"approved"|"rejected","bank_txn_status": "unmatched"|"matched"|"exception"|"ignored","client_member_role": "accountant"|"reviewer"|"client_viewer","client_status": "onboarding"|"active"|"paused"|"archived","document_status": "uploaded"|"processing"|"extracted"|"needs_review"|"approved"|"rejected"|"failed","document_type": "invoice"|"bill"|"receipt"|"bank_statement"|"other"|"unknown","draft_status": "draft"|"approved"|"discarded","event_level": "info"|"warning"|"error","firm_role": "admin"|"staff"|"external","invoice_kind": "receivable"|"payable","invoice_status": "open"|"partially_paid"|"paid"|"void","journal_status": "draft"|"posted"|"rejected"|"reversed","match_status": "proposed"|"confirmed"|"rejected","period_status": "open"|"in_review"|"closed","risk_level": "low"|"medium"|"high","rule_status": "draft"|"approved"|"retired","service_plan": "bookkeeping"|"bookkeeping_tax"|"full_finance","task_status": "queued"|"running"|"awaiting_review"|"succeeded"|"failed"|"cancelled"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -353,7 +803,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "account_type": ["asset", "liability", "equity", "income", "expense"],"actor_kind": ["user", "agent", "system"],"agent_kind": ["document_intelligence", "bookkeeping", "bank_reconciliation", "payables_receivables", "financial_reporting", "cfo_intelligence", "tax_preparation", "audit_evidence", "orchestrator"],"approval_status": ["pending", "approved", "rejected"],"client_member_role": ["accountant", "reviewer", "client_viewer"],"client_status": ["onboarding", "active", "paused", "archived"],"document_status": ["uploaded", "processing", "extracted", "needs_review", "approved", "rejected", "failed"],"document_type": ["invoice", "bill", "receipt", "bank_statement", "other", "unknown"],"firm_role": ["admin", "staff", "external"],"period_status": ["open", "in_review", "closed"],"risk_level": ["low", "medium", "high"],"service_plan": ["bookkeeping", "bookkeeping_tax", "full_finance"],"task_status": ["queued", "running", "awaiting_review", "succeeded", "failed", "cancelled"]
+            "account_type": ["asset", "liability", "equity", "income", "expense"],"actor_kind": ["user", "agent", "system"],"agent_kind": ["document_intelligence", "bookkeeping", "bank_reconciliation", "payables_receivables", "financial_reporting", "cfo_intelligence", "tax_preparation", "audit_evidence", "orchestrator"],"ai_provider": ["claude", "sandbox"],"approval_status": ["pending", "approved", "rejected"],"bank_txn_status": ["unmatched", "matched", "exception", "ignored"],"client_member_role": ["accountant", "reviewer", "client_viewer"],"client_status": ["onboarding", "active", "paused", "archived"],"document_status": ["uploaded", "processing", "extracted", "needs_review", "approved", "rejected", "failed"],"document_type": ["invoice", "bill", "receipt", "bank_statement", "other", "unknown"],"draft_status": ["draft", "approved", "discarded"],"event_level": ["info", "warning", "error"],"firm_role": ["admin", "staff", "external"],"invoice_kind": ["receivable", "payable"],"invoice_status": ["open", "partially_paid", "paid", "void"],"journal_status": ["draft", "posted", "rejected", "reversed"],"match_status": ["proposed", "confirmed", "rejected"],"period_status": ["open", "in_review", "closed"],"risk_level": ["low", "medium", "high"],"rule_status": ["draft", "approved", "retired"],"service_plan": ["bookkeeping", "bookkeeping_tax", "full_finance"],"task_status": ["queued", "running", "awaiting_review", "succeeded", "failed", "cancelled"]
           }
         }
 } as const
