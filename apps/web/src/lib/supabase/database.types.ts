@@ -664,6 +664,33 @@ isOneToOne: false
               "account_code": string,"account_id": string,"account_name": string,"account_type": Database["public"]['Enums']["account_type"],"client_id": string,"credit_paisa": number,"debit_paisa": number,"month": string
             }[]
                            },
+"retry_agent_task":
+{ Args: { "p_task_id": string }; Returns: {
+              "agent": Database["public"]['Enums']["agent_kind"],
+"attempts": number,
+"client_id": string,
+"confidence": number | null,
+"created_at": string,
+"created_by": string | null,
+"document_id": string | null,
+"error": string | null,
+"finished_at": string | null,
+"id": string,
+"input": NonNullable<Json>,
+"next_attempt_at": string | null,
+"output": Json | null,
+"parent_task_id": string | null,
+"provider": Database["public"]['Enums']["ai_provider"] | null,
+"started_at": string | null,
+"status": Database["public"]['Enums']["task_status"],
+"updated_at": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "agent_tasks"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "reverse_journal_entry":
 { Args: { "p_entry_id": string,"p_reason": string }; Returns: {
               "client_id": string,

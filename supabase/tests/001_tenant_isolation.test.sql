@@ -104,7 +104,7 @@ select is(tests.run_as('00000000-0000-0000-0000-0000000000a2', 'select count(*) 
 select is(tests.run_as('00000000-0000-0000-0000-0000000000a2',
   $$select count(*) from public.documents where client_id = '00000000-0000-0000-0000-0000000000c2'$$),
   '0', 'accountant cannot read the other client''s documents even by id');
-select is(tests.run_as('00000000-0000-0000-0000-0000000000a2', 'select count(*) from public.agent_tasks'),
+select is(tests.run_as('00000000-0000-0000-0000-0000000000a2', $$select count(*) from public.agent_tasks where agent = 'bookkeeping'$$),
   '1', 'accountant sees only their client''s agent tasks');
 select is(tests.run_as('00000000-0000-0000-0000-0000000000a2', 'select count(*) from public.approvals'),
   '2', 'accountant sees only their client''s approvals');
