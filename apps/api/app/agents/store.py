@@ -28,7 +28,9 @@ class Store:
 
     def _check(self, response: httpx.Response) -> Any:
         if not response.is_success:
-            raise StoreError(f"{response.request.method} {response.request.url.path}: {response.status_code} {response.text[:300]}")
+            raise StoreError(
+                f"{response.request.method} {response.request.url.path}: {response.status_code} {response.text[:300]}"
+            )
         return response.json() if response.content else None
 
     def select(self, table: str, **params: str) -> list[dict[str, Any]]:
@@ -44,7 +46,9 @@ class Store:
             params["on_conflict"] = upsert_on
         return self._check(
             self._http.post(
-                f"{self._base}/rest/v1/{table}", json=rows, params=params,
+                f"{self._base}/rest/v1/{table}",
+                json=rows,
+                params=params,
                 headers={**self._headers, "Prefer": prefer},
             )
         )
@@ -54,13 +58,17 @@ class Store:
             raise StoreError("refusing an update without a filter")
         return self._check(
             self._http.patch(
-                f"{self._base}/rest/v1/{table}", json=values, params=filters,
+                f"{self._base}/rest/v1/{table}",
+                json=values,
+                params=filters,
                 headers={**self._headers, "Prefer": "return=representation"},
             )
         )
 
     def rpc(self, function: str, args: dict | None = None) -> Any:
-        return self._check(self._http.post(f"{self._base}/rest/v1/rpc/{function}", json=args or {}, headers=self._headers))
+        return self._check(
+            self._http.post(f"{self._base}/rest/v1/rpc/{function}", json=args or {}, headers=self._headers)
+        )
 
     def download(self, bucket: str, path: str) -> bytes:
         response = self._http.get(f"{self._base}/storage/v1/object/{bucket}/{quote(path)}", headers=self._headers)

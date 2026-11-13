@@ -191,7 +191,8 @@ def _statement_from_csv(text: str) -> ExtractedStatement:
     lines: list[StatementLine] = []
     warnings: list[str] = []
     for n, row in enumerate(body, start=2):
-        def cell(key: str) -> str:
+
+        def cell(key: str, row: list[str] = row) -> str:
             i = idx[key]
             return row[i].strip() if i is not None and i < len(row) else ""
 
@@ -265,7 +266,10 @@ def _statement_from_text(text: str) -> ExtractedStatement:
 # --- Bookkeeping ----------------------------------------------------------------------------
 
 ACCOUNT_RULES: list[tuple[str, tuple[str, ...]]] = [
-    ("5310", ("k-electric", "electric", "wapda", "lesco", "iesco", "mepco", "fesco", "sngpl", "ssgc", "gas bill", "utility")),
+    (
+        "5310",
+        ("k-electric", "electric", "wapda", "lesco", "iesco", "mepco", "fesco", "sngpl", "ssgc", "gas bill", "utility"),
+    ),
     ("5300", ("rent", "lease", "office space")),
     ("5400", ("freight", "cartage", "courier", "tcs", "leopards", "m&p", "transport", "loading")),
     ("5200", ("salary", "salaries", "wages", "payroll")),
@@ -277,18 +281,30 @@ ACCOUNT_RULES: list[tuple[str, tuple[str, ...]]] = [
 def choose_account(facts: dict, chart: list[dict]) -> AccountChoice:
     codes = {a["code"] for a in chart}
     if facts.get("issued_by_client") and "4100" in codes:
-        return AccountChoice(account_code="4100", confidence=0.93, reasoning="Our client issued this invoice, so it is a sale.")
+        return AccountChoice(
+            account_code="4100", confidence=0.93, reasoning="Our client issued this invoice, so it is a sale."
+        )
     haystack = " ".join(
-        str(v) for v in (facts.get("vendor_name"), facts.get("description"), *[i.get("description") for i in facts.get("line_items", [])]) if v
+        str(v)
+        for v in (
+            facts.get("vendor_name"),
+            facts.get("description"),
+            *[i.get("description") for i in facts.get("line_items", [])],
+        )
+        if v
     ).lower()
     for code, words in ACCOUNT_RULES:
         word = next((w for w in words if w in haystack), None)
         if word and code in codes:
             name = next(a["name"] for a in chart if a["code"] == code)
-            return AccountChoice(account_code=code, confidence=0.9, reasoning=f"'{word}' on the document points to {name}.")
+            return AccountChoice(
+                account_code=code, confidence=0.9, reasoning=f"'{word}' on the document points to {name}."
+            )
     fallback = "5900" if "5900" in codes else sorted(codes)[-1]
     return AccountChoice(
-        account_code=fallback, confidence=0.45, reasoning="No clear keyword; parked in Miscellaneous for the reviewer to classify."
+        account_code=fallback,
+        confidence=0.45,
+        reasoning="No clear keyword; parked in Miscellaneous for the reviewer to classify.",
     )
 
 

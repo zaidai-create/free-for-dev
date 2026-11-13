@@ -23,9 +23,7 @@ class ExtractedDocument(BaseModel):
     """What the Document Intelligence agent reads from one invoice, bill or receipt."""
 
     doc_type: DocType
-    issued_by_client: bool = Field(
-        description="True when the client itself issued this document (a sales invoice)."
-    )
+    issued_by_client: bool = Field(description="True when the client itself issued this document (a sales invoice).")
     vendor_name: str | None = None
     vendor_ntn: str | None = None
     customer_name: str | None = None
@@ -86,8 +84,15 @@ class ParsedAmount(BaseModel):
 
 class CfoIntent(BaseModel):
     intent: Literal[
-        "profit", "revenue", "expenses", "overdue_receivables", "payables_due",
-        "cash_forecast", "top_customers", "top_expenses", "unknown",
+        "profit",
+        "revenue",
+        "expenses",
+        "overdue_receivables",
+        "payables_due",
+        "cash_forecast",
+        "top_customers",
+        "top_expenses",
+        "unknown",
     ]
     period_start: date | None = None
     period_end: date | None = None

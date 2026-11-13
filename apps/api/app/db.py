@@ -30,9 +30,7 @@ class UserDatabase:
         }
 
     async def select(self, table: str, params: dict[str, str]) -> list[dict[str, Any]]:
-        response = await self._client.get(
-            f"{self._rest_url}/{table}", params=params, headers=self._headers
-        )
+        response = await self._client.get(f"{self._rest_url}/{table}", params=params, headers=self._headers)
         return _result(response)
 
     async def insert(self, table: str, row: dict[str, Any]) -> dict[str, Any]:
@@ -45,9 +43,7 @@ class UserDatabase:
         return rows[0]
 
     async def rpc(self, function: str, args: dict[str, Any]) -> Any:
-        response = await self._client.post(
-            f"{self._rest_url}/rpc/{function}", json=args, headers=self._headers
-        )
+        response = await self._client.post(f"{self._rest_url}/rpc/{function}", json=args, headers=self._headers)
         return _result(response)
 
 
