@@ -13,6 +13,8 @@ class Settings(BaseSettings):
     supabase_url: str
     supabase_publishable_key: str
     supabase_jwt_secret: SecretStr | None = None
+    # Only the agent worker uses this. The HTTP API never does: it always acts as the caller.
+    supabase_secret_key: SecretStr | None = None
     cors_origins: list[str] = ["http://localhost:3000"]
     environment: Literal["development", "test", "production"] = "development"
 

@@ -560,12 +560,15 @@ begin
       when 'journal_draft' then
         if v_approved then
           perform private.post_journal_entry(v.subject_id, v_actor);
-          update public.invoices set status = status
-          where journal_entry_id = v.subject_id; -- keeps the audit trail on the linked invoice
         else
           update public.journal_entries set status = 'rejected'
           where id = v.subject_id and status = 'draft';
         end if;
+        -- The source document is done once its entry is decided either way.
+        update public.documents d
+        set status = case when v_approved then 'approved' else 'rejected' end::public.document_status
+        from public.journal_entries e
+        where e.id = v.subject_id and d.id = e.source_document_id;
       when 'bank_match' then
         update public.bank_matches
         set status = case when v_approved then 'confirmed' else 'rejected' end::public.match_status
