@@ -4,6 +4,7 @@ import { expect, test } from "@playwright/test";
 import { PEOPLE, signIn } from "./helpers";
 
 // Runs the agent worker until the queue is empty, as the deployed worker would in the background.
+// Needs SUPABASE_URL, SUPABASE_SECRET_KEY and SUPABASE_PUBLISHABLE_KEY in the environment.
 function runAgents() {
   execFileSync("uv", ["run", "python", "-m", "app.worker", "--drain"], {
     cwd: path.resolve(__dirname, "../../api"),
