@@ -101,6 +101,8 @@ def test_tax_workpaper_uses_only_the_approved_rule(store):
 def test_a_new_bill_flows_from_upload_to_the_approval_center(store):
     indus = client_id(store, "Indus Textile Traders")
     number = f"TCS-{uuid.uuid4().hex[:6].upper()}"
+    # A different amount each run, so a re-run is not (correctly) held as a duplicate.
+    rupees = 20_000 + uuid.uuid4().int % 5_000
     pdf = FPDF()
     pdf.add_page()
     pdf.set_font("Helvetica", size=11)
@@ -110,9 +112,9 @@ def test_a_new_bill_flows_from_upload_to_the_approval_center(store):
         f"Invoice No: {number}",
         "Invoice Date: 10/11/2026",
         "Bill To: Indus Textile Traders (Pvt) Ltd",
-        "Courier and cartage 1 21,400.00 21,400.00",
-        "Subtotal: 21,400.00",
-        "Grand Total: Rs 21,400.00",
+        f"Courier and cartage 1 {rupees:,}.00 {rupees:,}.00",
+        f"Subtotal: {rupees:,}.00",
+        f"Grand Total: Rs {rupees:,}.00",
     ]:
         pdf.cell(0, 7, line, new_x="LMARGIN", new_y="NEXT")
     data = bytes(pdf.output())
@@ -135,13 +137,13 @@ def test_a_new_bill_flows_from_upload_to_the_approval_center(store):
     assert drain(store) >= 2  # Document Intelligence, then Bookkeeping
 
     entry = store.select("journal_entries", source_document_id=f"eq.{doc['id']}", select="*")[0]
-    assert entry["status"] == "draft" and entry["total_paisa"] == 2_140_000
+    assert entry["status"] == "draft" and entry["total_paisa"] == rupees * 100
     lines = store.select(
         "journal_lines", entry_id=f"eq.{entry['id']}", select="debit_paisa,credit_paisa,accounts(code)"
     )
     assert {(line["accounts"]["code"], line["debit_paisa"], line["credit_paisa"]) for line in lines} == {
-        ("5400", 2_140_000, 0),
-        ("2100", 0, 2_140_000),
+        ("5400", rupees * 100, 0),
+        ("2100", 0, rupees * 100),
     }
     approval = store.select("approvals", subject_id=f"eq.{entry['id']}", select="status,risk,summary")[0]
     assert approval["status"] == "pending" and "TCS Couriers" in approval["summary"]

@@ -71,12 +71,28 @@ def test_accountant_can_queue_a_task_only_for_their_own_client(api):
     # Bilal is not assigned to Margalla, so he cannot even see it.
     assert client_id(bilal, "Margalla IT Solutions") is None
 
-    created = api.post("/v1/tasks", headers=bilal, json={"client_id": own, "agent": "document_intelligence"})
+    created = api.post(
+        "/v1/tasks",
+        headers=bilal,
+        json={
+            "client_id": own,
+            "agent": "cfo_intelligence",
+            "input": {"question": "How much profit did we make this month?"},
+        },
+    )
     assert created.status_code == 201
     assert created.json()["status"] == "queued"
     assert api.get(f"/v1/tasks/{created.json()['id']}", headers=bilal).status_code == 200
 
-    refused = api.post("/v1/tasks", headers=bilal, json={"client_id": other, "agent": "document_intelligence"})
+    refused = api.post(
+        "/v1/tasks",
+        headers=bilal,
+        json={
+            "client_id": other,
+            "agent": "cfo_intelligence",
+            "input": {"question": "How much profit did we make this month?"},
+        },
+    )
     assert refused.status_code == 403
 
     # Hamza works on other clients and must not be able to read Bilal's task.

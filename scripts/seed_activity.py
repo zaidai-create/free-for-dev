@@ -205,10 +205,10 @@ def statement_csv(client: str, month: date, docs: list[Doc], opening: int) -> tu
     for d in docs:
         if d.client != client or d.kind not in ("invoice", "bill"):
             continue
-        paid_on = d.issued + timedelta(days=18 + (int(hashlib.md5(d.number.encode()).hexdigest(), 16) % 12))
+        paid_on = d.issued + timedelta(days=18 + (int(hashlib.sha256(d.number.encode()).hexdigest(), 16) % 12))
         if not (month <= paid_on <= end):
             continue
-        if d.kind == "invoice" and int(hashlib.md5(d.number.encode()).hexdigest(), 16) % 5 == 0:
+        if d.kind == "invoice" and int(hashlib.sha256(d.number.encode()).hexdigest(), 16) % 5 == 0:
             continue  # this customer has not paid: a missing payment for Agent 3 and an overdue item for Agent 4
         if d.kind == "invoice":
             rows.append(

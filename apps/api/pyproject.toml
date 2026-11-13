@@ -37,3 +37,5 @@ ignore = ["S101"]
 "tests/*" = ["S105", "S106", "E501"]
 # Agents carry full human-readable sentences; formatting wraps the code around them.
 "app/agents/*" = ["E501"]
+# Demo data generator: fixed-seed randomness is intended there.
+"../../scripts/*" = ["E501", "S311"]
