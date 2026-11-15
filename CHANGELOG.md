@@ -1,5 +1,10 @@
 # Changelog
 
+## Hosting on Ample (15/11/2026)
+
+- The web app is live at https://financey.ample.run. Checked there: sign-in, all 15 screens
+  answer, and a client user sees only their own company.
+
 ## Agents, ledger and the new dashboard (13/11/2026)
 
 - Ledger with posting only through approval, reversal, closed periods; bank lines and

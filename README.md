@@ -40,10 +40,14 @@ project's secret key, which is set only in the worker's hosting environment, nev
 
 ## Live site
 
-https://finance-ops-pk.netlify.app (Netlify project `finance-ops-pk`, deployed from `apps/web` with
-`apps/web/netlify.toml`; the Next.js adapter is declared there because API uploads do not add it
-automatically). Environment: `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
-set in Netlify. The agent worker is not hosted yet, so uploads queue but are not processed online.
+- https://financey.ample.run (Ample app "Financey"): deployed from `apps/web` with `npm install`,
+  `npm run build` and `npm run start` on Node 22. The two `NEXT_PUBLIC_SUPABASE_*` values are set
+  as environment variables on the app.
+- https://finance-ops-pk.netlify.app (Netlify project `finance-ops-pk`, deployed with
+  `apps/web/netlify.toml`): the earlier host, still up.
+
+Both read the hosted Supabase project above. The agent worker is not hosted yet, so uploads queue
+but are not processed online.
 
 ## Layout
 
