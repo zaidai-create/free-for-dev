@@ -4,6 +4,9 @@
 
 - The web app is live at https://financey.ample.run. Checked there: sign-in, all 15 screens
   answer, and a client user sees only their own company.
+- Database moved to the owner's Supabase project `kqauglbcswalmxuerbrb`: schema from the three
+  migrations, 6 users with the same sign-ins, 3,722 rows in 20 tables and 124 files. Row counts,
+  ledger totals and file checksums match the earlier project, which is kept as a backup.
 
 ## Agents, ledger and the new dashboard (13/11/2026)
 

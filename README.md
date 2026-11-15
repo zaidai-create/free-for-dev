@@ -33,21 +33,27 @@ append-only audit log; tax rules need a reviewer, a rate and a stated source.
 
 ## Hosted backend
 
-Supabase project **finance-ops** (`elcjnosoqopgfllutukc`, region ap-south-1 Mumbai), separate from
-TezDukan. All migrations in `supabase/migrations/` are applied there. The web app uses only the
-public URL and publishable key (`apps/web/.env.local`, not committed). The agent worker needs the
-project's secret key, which is set only in the worker's hosting environment, never in the repo.
+Supabase project `kqauglbcswalmxuerbrb` (the owner's own project). The three files in
+`supabase/migrations/` were applied there on 15/11/2026 through a temporary setup function that
+was dropped afterwards, so Supabase's migration history table does not list them; run
+`supabase migration repair --status applied <version>` for each before using `supabase db push`.
+Users, all table data and the 124 document files were copied from the earlier project, with row
+counts, ledger totals and file checksums compared.
+
+The earlier project **finance-ops** (`elcjnosoqopgfllutukc`, ap-south-1) is kept unchanged as a
+backup. The web app uses only the public URL and publishable key (`apps/web/.env.local`, not
+committed). The agent worker needs the project's secret key, which is set only in the worker's
+hosting environment, never in the repo.
 
 ## Live site
 
 - https://financey.ample.run (Ample app "Financey"): deployed from `apps/web` with `npm install`,
   `npm run build` and `npm run start` on Node 22. The two `NEXT_PUBLIC_SUPABASE_*` values are set
-  as environment variables on the app.
-- https://finance-ops-pk.netlify.app (Netlify project `finance-ops-pk`, deployed with
-  `apps/web/netlify.toml`): the earlier host, still up.
+  as environment variables on the app and point at the project above.
+- https://finance-ops-pk.netlify.app (Netlify project `finance-ops-pk`): the earlier host, still
+  up and still reading the earlier **finance-ops** project.
 
-Both read the hosted Supabase project above. The agent worker is not hosted yet, so uploads queue
-but are not processed online.
+The agent worker is not hosted yet, so uploads queue but are not processed online.
 
 ## Layout
 
