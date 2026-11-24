@@ -2,7 +2,7 @@
 
 import {
   ArrowDownLeft, ArrowUpRight, BookOpen, Bot, Building2, ChartColumn, ChartLine, ChevronRight,
-  ClipboardCheck, FileText, FolderSearch, History, Landmark, LayoutDashboard, LogOut, Menu, Scale,
+  ClipboardCheck, FileText, ListTodo, Wallet, FolderSearch, History, Landmark, LayoutDashboard, LogOut, Menu, Scale,
   Settings, X, type LucideIcon,
 } from "lucide-react";
 import { motion } from "motion/react";
@@ -12,7 +12,7 @@ import { useState } from "react";
 import { NAV, type NavIcon } from "@/lib/nav";
 
 const ICONS: Record<NavIcon, LucideIcon> = {
-  overview: LayoutDashboard, clients: Building2, agents: Bot, documents: FileText, books: BookOpen,
+  today: ListTodo, forecast: Wallet, overview: LayoutDashboard, clients: Building2, agents: Bot, documents: FileText, books: BookOpen,
   bank: Landmark, payable: ArrowUpRight, receivable: ArrowDownLeft, reports: ChartColumn,
   cfo: ChartLine, tax: Scale, audit: FolderSearch, approvals: ClipboardCheck, activity: History,
   settings: Settings,
@@ -63,10 +63,8 @@ export function Sidebar({
     <aside className="navy-panel relative z-20 flex w-full shrink-0 flex-col text-white lg:sticky lg:top-0 lg:h-dvh lg:w-[264px] lg:rounded-r-[28px]">
       <div className="flex h-20 items-center gap-3 px-6">
         <Logo />
-        <span className="flex-1 text-[17px] leading-5 font-semibold tracking-tight">
-          Finance
-          <br />
-          Operations
+        <span className="flex-1 text-[22px] leading-7 font-bold tracking-tight">
+          Financey
         </span>
         <button
           type="button"

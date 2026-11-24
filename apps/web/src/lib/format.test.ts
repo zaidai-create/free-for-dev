@@ -54,3 +54,15 @@ describe("rupeesToPaisa", () => {
     }
   });
 });
+
+describe("todayInPakistan and daysBetween", () => {
+  it("uses the Pakistan date, which is ahead of UTC late in the evening", async () => {
+    const { todayInPakistan } = await import("./format");
+    expect(todayInPakistan(new Date("2026-11-24T20:30:00Z"))).toBe("2026-11-25");
+  });
+  it("counts whole days both ways", async () => {
+    const { daysBetween } = await import("./format");
+    expect(daysBetween("2026-11-24", "2026-12-01")).toBe(7);
+    expect(daysBetween("2026-11-24", "2026-11-20")).toBe(-4);
+  });
+});

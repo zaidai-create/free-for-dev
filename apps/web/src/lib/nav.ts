@@ -1,5 +1,5 @@
 export type NavIcon =
-  | "overview" | "clients" | "agents" | "documents" | "books" | "bank" | "payable"
+  | "today" | "forecast" | "overview" | "clients" | "agents" | "documents" | "books" | "bank" | "payable"
   | "receivable" | "reports" | "cfo" | "tax" | "audit" | "approvals" | "activity" | "settings";
 
 export type NavItem = {
@@ -17,6 +17,7 @@ export const NAV: { group: string | null; items: NavItem[] }[] = [
   {
     group: null,
     items: [
+      { href: "/today", label: "Today", icon: "today" },
       { href: "/", label: "Overview", icon: "overview" },
       { href: "/clients", label: "Clients", icon: "clients", badge: "clients" },
       { href: "/approvals", label: "Approvals", icon: "approvals", badge: "approvals" },
@@ -37,6 +38,7 @@ export const NAV: { group: string | null; items: NavItem[] }[] = [
     group: "Insights",
     items: [
       { href: "/reports", label: "Financial Reports", icon: "reports" },
+      { href: "/forecast", label: "Cash Forecast", icon: "forecast" },
       { href: "/cfo", label: "CFO Intelligence", icon: "cfo" },
       { href: "/tax", label: "Tax Preparation", icon: "tax" },
       { href: "/audit", label: "Audit Evidence", icon: "audit" },

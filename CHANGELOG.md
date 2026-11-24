@@ -1,5 +1,22 @@
 # Changelog
 
+## Easier daily work for CA firms (24/11/2026)
+
+- **Today**: the landing page after sign-in. Across all clients: items to approve (riskiest
+  first), documents to check, overdue customers, bills due in 7 days, tax deadlines in 30 days,
+  and last month's close status.
+- **Month-end close** as a guarded state machine in the database (`set_period_status`,
+  `period_close_blockers`): Open → In review → Closed, with the checks listed on screen; only a
+  reviewer or partner closes, only a partner reopens and must give a reason; every move is audited.
+  Direct status updates are no longer allowed.
+- **Approve low-risk items together**, with a confirm step, on Today and Approvals. Approvals lists
+  high-risk items first.
+- **Cash Forecast**: 13 weeks, expected, best and worst case, from open invoices, open bills and
+  regular costs, with every rule shown on the page. Whole-rupee maths with unit tests.
+- New sign-in page (show password, Caps Lock warning); the app is now called Financey.
+- Docs: `docs/user-guide.md`, `docs/test-checklist.md`, `docs/financey-vs-chatgpt-accounting.md`.
+- Tests: 92 database (14 new), 20 web unit (11 new), 22 browser (5 new).
+
 ## Hosting on Ample (15/11/2026)
 
 - The web app is live at https://financey.ample.run. Checked there: sign-in, all 15 screens

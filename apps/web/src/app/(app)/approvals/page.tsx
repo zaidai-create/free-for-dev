@@ -5,6 +5,7 @@ import { formatDateTime, formatPercent } from "@/lib/format";
 import { agentName, approvalStatus, riskLevel, subjectType } from "@/lib/labels";
 import { getViewer } from "@/lib/session";
 import { getSupabase } from "@/lib/supabase/server";
+import { BulkApprove } from "../today/controls";
 import { DecisionForm } from "./decision-form";
 
 export const metadata: Metadata = { title: "Approvals" };
@@ -29,7 +30,9 @@ export default async function ApprovalsPage() {
   ]);
   if (pendingResult.error || decidedResult.error) throw new Error("Approvals could not be loaded.");
 
-  const pending = pendingResult.data;
+  const RANK = { high: 0, medium: 1, low: 2 } as const;
+  // Riskiest first, so the items that need a careful look are not buried under routine ones.
+  const pending = [...pendingResult.data].sort((a, b) => RANK[a.risk] - RANK[b.risk]);
   const decided = decidedResult.data;
   const reviewerOf = new Set((reviewerResult.data ?? []).map((row) => row.client_id));
   const names = new Map((peopleResult.data ?? []).map((p) => [p.id, p.full_name]));
@@ -43,7 +46,15 @@ export default async function ApprovalsPage() {
         lead="Nothing an agent proposes reaches the books until a reviewer approves it here."
       />
 
-      <Section title="Waiting for a decision" aside={`${pending.length} pending`}>
+      <Section
+        title="Waiting for a decision"
+        aside={
+          <div className="flex flex-wrap items-center gap-3">
+            <span>{pending.length} pending</span>
+            <BulkApprove ids={pending.filter((p) => p.risk === "low" && canDecide(p.client_id)).map((p) => p.id)} />
+          </div>
+        }
+      >
         <Panel>
           {pending.length === 0 ? (
             <EmptyState icon={ClipboardCheck} title="Nothing is waiting for review">

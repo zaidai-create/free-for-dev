@@ -22,5 +22,5 @@ export async function signIn(_previous: SignInState, formData: FormData): Promis
   const { error } = await supabase.auth.signInWithPassword(parsed.data);
   // One message for every failure, so the form never reveals which emails have accounts.
   if (error) return { error: "That email and password do not match an account." };
-  redirect("/");
+  redirect("/today");
 }

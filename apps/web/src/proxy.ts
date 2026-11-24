@@ -13,7 +13,7 @@ export default async function proxy(request: NextRequest) {
   const onLogin = pathname === "/login";
 
   if (!claims && !onLogin) return redirect(request, response, "/login");
-  if (claims && onLogin) return redirect(request, response, "/");
+  if (claims && onLogin) return redirect(request, response, "/today");
   // Signed-in pages hold client financial data and must never be cached by a shared cache.
   response.headers.set("Cache-Control", "private, no-store");
   return response;

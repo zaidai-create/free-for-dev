@@ -5,7 +5,7 @@ import { MotionProvider } from "@/components/motion";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: { default: "Finance Operations", template: "%s · Finance Operations" },
+  title: { default: "Financey", template: "%s · Financey" },
   description: "Agents prepare the books. Accountants approve them.",
   robots: { index: false, follow: false },
 };

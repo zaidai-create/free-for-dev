@@ -1,0 +1,89 @@
+# How to check that Financey works
+
+Open https://financeywork.ample.run in a private browser window. Demo logins (passwords were given
+separately, not in this file):
+
+| Login | Role |
+|---|---|
+| `partner@finance-ops.test` | Partner (admin) |
+| `sana.malik@demo-firm.test` | Reviewer |
+| `bilal.ahmed@demo-firm.test` | Accountant |
+| `imran.sheikh@indus-textile.test` | Client user (Indus Textile Traders) |
+
+The data is invented demo data for four companies, June to November 2026.
+
+Tick each line. If what you see differs from "Expect", note the step number.
+
+## A. Sign-in
+
+| # | Do | Expect |
+|---|---|---|
+| A1 | Open the site without signing in | The sign-in page, with a ledger entry on the right that writes itself and gets a "Balanced · Approved" stamp |
+| A2 | Type a wrong password | "That email and password do not match an account." Nothing says whether the email exists |
+| A3 | Type a password, click the eye icon | The password becomes visible; click again to hide |
+| A4 | Turn Caps Lock on and type in the password box | "Caps Lock is on." |
+| A5 | Sign in as the partner | You land on **Today** |
+
+## B. Today
+
+| # | Do | Expect |
+|---|---|---|
+| B1 | Read the cards at the top | Counts of items to approve, documents to check, overdue amount, bills due, tax deadlines |
+| B2 | Click any card | It opens the matching screen |
+| B3 | Look at "Waiting for your approval" | High-risk items first; the risk counts add up to the total |
+| B4 | Look at "Month-end" | One row per client for last month, with its status and what still blocks closing |
+
+## C. Approvals (as the partner or reviewer)
+
+| # | Do | Expect |
+|---|---|---|
+| C1 | Click **Approve N low-risk**, then **Yes, approve** | "N approved." The low-risk items leave the list; high-risk ones stay |
+| C2 | On Approvals, reject an item without a reason | You are asked to give a reason |
+| C3 | Reject with a reason | It moves to "Recently decided" with your name and the reason |
+| C4 | Sign in as the accountant and open Approvals | Items are visible but there are no Approve or Reject buttons |
+
+## D. Month-end close
+
+| # | Do | Expect |
+|---|---|---|
+| D1 | As the accountant, on Today | "Send for review" or "Send back", but never "Close month" |
+| D2 | As the reviewer, a month that lists blockers | "Close month" is greyed out |
+| D3 | As the reviewer, a month with nothing left open, click **Close month** | "Month closed." The status changes to Closed |
+| D4 | As the reviewer, look at a closed month | Only a lock and "Closed"; no reopen button |
+| D5 | As the partner, click **Reopen**, leave the reason empty | It will not reopen without a reason |
+| D6 | As the partner, reopen with a reason | "Month reopened."; the Activity Log shows the reason |
+
+## E. Cash Forecast
+
+| # | Do | Expect |
+|---|---|---|
+| E1 | Insights → Cash Forecast, pick a client | Four figures, a chart with three lines, a 13-row table |
+| E2 | Check one row | Expected balance = previous expected balance + Money in − Money out |
+| E3 | Read "How this is worked out" | The rules match the user guide; the amount left out for very late customers is shown |
+| E4 | Compare "Cash and bank today" with the latest Financial Reports balance sheet | Equals Cash in Hand + Bank Accounts there, if nothing has been posted since |
+
+## F. Data isolation
+
+| # | Do | Expect |
+|---|---|---|
+| F1 | Sign in as the client user | Only Indus Textile Traders appears anywhere |
+| F2 | As the client user, open another client's address (copy one from the partner's Clients page) | "Page not found" |
+| F3 | As the accountant, open Clients | Only the clients the accountant is assigned to |
+
+## G. Records
+
+| # | Do | Expect |
+|---|---|---|
+| G1 | Open Activity Log after the steps above | Each approval, close and reopen, with who and when |
+| G2 | Open Bookkeeping → Posted | Approved entries are posted; every entry's debits equal its credits |
+
+## For a developer
+
+Automated checks, from the repository root:
+
+```
+pnpm db:test                         # 92 database checks, including the month-end close rules
+cd apps/web && npx vitest run        # 20 unit checks, including the forecast maths
+SEED_PASSWORD=... SUPABASE_URL=... SUPABASE_SECRET_KEY=... SUPABASE_PUBLISHABLE_KEY=... \
+  npx playwright test --trace off    # 22 browser checks against a seeded local database
+```

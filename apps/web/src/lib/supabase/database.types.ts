@@ -664,6 +664,11 @@ isOneToOne: false
               "account_code": string,"account_id": string,"account_name": string,"account_type": Database["public"]['Enums']["account_type"],"client_id": string,"credit_paisa": number,"debit_paisa": number,"month": string
             }[]
                            },
+"period_close_blockers":
+{ Args: { "p_period_id": string }; Returns: {
+              "code": string,"item_count": number,"label": string
+            }[]
+                           },
 "retry_agent_task":
 { Args: { "p_task_id": string }; Returns: {
               "agent": Database["public"]['Enums']["agent_kind"],
@@ -715,6 +720,25 @@ isOneToOne: false
                           SetofOptions: {
         from: "*"
         to: "journal_entries"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"set_period_status":
+{ Args: { "p_note"?: string,"p_period_id": string,"p_status": Database["public"]['Enums']["period_status"] }; Returns: {
+              "client_id": string,
+"closed_at": string | null,
+"closed_by": string | null,
+"created_at": string,
+"created_by": string | null,
+"id": string,
+"period_end": string,
+"period_start": string,
+"status": Database["public"]['Enums']["period_status"],
+"updated_at": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "reporting_periods"
         isOneToOne: true
         isSetofReturn: false
       } }

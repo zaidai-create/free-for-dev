@@ -14,9 +14,9 @@ export async function signIn(page: Page, email: string) {
   if (!PASSWORD) throw new Error("Set SEED_PASSWORD to the demo password used when seeding.");
   await page.goto("/login");
   await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: /Good day/ })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Today" })).toBeVisible();
 }
 
 export async function signOut(page: Page) {

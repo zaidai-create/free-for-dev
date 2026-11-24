@@ -47,9 +47,11 @@ hosting environment, never in the repo.
 
 ## Live site
 
-- https://financey.ample.run (Ample app "Financey"): deployed from `apps/web` with `npm install`,
-  `npm run build` and `npm run start` on Node 22. The two `NEXT_PUBLIC_SUPABASE_*` values are set
-  as environment variables on the app and point at the project above.
+- https://financeywork.ample.run (Ample app "Financey Work"): the app, deployed from `apps/web`
+  with `npm install`, `npm run build` and `npm run start` on Node 22. The two
+  `NEXT_PUBLIC_SUPABASE_*` values are set as environment variables on the app and point at the
+  project above.
+- https://financey.ample.run: the marketing website (a separate static site).
 - https://finance-ops-pk.netlify.app (Netlify project `finance-ops-pk`): the earlier host, still
   up and still reading the earlier **finance-ops** project.
 

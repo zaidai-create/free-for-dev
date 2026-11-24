@@ -59,3 +59,15 @@ export function rupeesToPaisa(input: string): number | null {
   if (!/^\d{1,13}$/.test(cleaned)) return null;
   return Number(cleaned) * 100;
 }
+
+const isoDay = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Karachi", year: "numeric", month: "2-digit", day: "2-digit" });
+
+/** Today's date in Pakistan as YYYY-MM-DD. */
+export function todayInPakistan(now: Date = new Date()): string {
+  return isoDay.format(now);
+}
+
+/** Whole days from one YYYY-MM-DD date to another (negative when `to` is earlier). */
+export function daysBetween(from: string, to: string): number {
+  return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
+}

@@ -13,13 +13,14 @@ test("a signed-out visitor is sent to sign in, from any page", async ({ page }) 
 test("a wrong password is refused without saying whether the account exists", async ({ page }) => {
   await page.goto("/login");
   await page.getByLabel("Email").fill(PEOPLE.partner);
-  await page.getByLabel("Password").fill("not-the-password");
+  await page.getByLabel("Password", { exact: true }).fill("not-the-password");
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.locator("p[role=alert]")).toHaveText("That email and password do not match an account.");
 });
 
 test("the partner's overview shows live figures from the books", async ({ page }) => {
   await signIn(page, PEOPLE.partner);
+  await page.goto("/");
   await expect(page.getByRole("link", { name: "Open Clients" })).toBeVisible();
   await expect(page.getByText("Revenue Overview")).toBeVisible();
   await expect(page.getByText(/Total revenue, October 2026 \(approved entries\)/)).toBeVisible();
