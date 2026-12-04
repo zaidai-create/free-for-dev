@@ -9,6 +9,7 @@ anyone checking Financey before signing up.
 |---|---|
 | IRIS passwords, PINs or e-mail codes | Returns are filed from the firm's own IRIS practitioner login. A leaked IRIS password lets anyone file, change or withdraw a person's return; keeping none means there is none to leak. |
 | Full CNIC numbers on tax returns | Only `12345-•••••••-1` is kept. The full number is typed once to make the masked form and is not saved or logged. The database rejects a full CNIC even if someone tries. |
+| The taxpayer's IRIS login | The IRIS Filer skill works in the CA's own Chrome after the CA has signed in. It never types a user name, password, OTP or PIN. |
 | Bank or card details | Tax is paid through the bank, against a payment slip made in IRIS. |
 | API keys in the code | Keys are set as server settings on the host, never in the repository. |
 
@@ -17,12 +18,31 @@ anyone checking Financey before signing up.
 - Each client's data is walled off **inside the database** (row-level security), not just hidden on
   screen. A person not on a client's team gets "not found", even with the exact address.
 - Client users see only their own company, and cannot change figures.
-- Tested automatically on every change: 116 database checks, including a client user of one company
+- Tested automatically on every change: 130 database checks, including a client user of one company
   trying to read or confirm another's tax return.
 
 Tip: add each individual taxpayer as **their own client**. Everyone on a client's team can see its
 returns, so a director's personal return filed under the company would be visible to the company's
 users.
+
+## Taxpayer's papers
+
+- Kept in private storage under the client's own folder; only that client's team (and the client's
+  own users) can open them, through links that expire after 10 minutes.
+- PDFs and photos only, at most 20 MB per upload. The same file cannot be added twice to a return.
+- Papers are added and removed only while the return is a draft, and only by the firm's staff for
+  removal; removing one hides it rather than deleting the record. Each fill from papers is in the Activity Log.
+- A paper's text is only searched for amounts next to known labels. Nothing in a paper is treated as
+  an instruction, and the "In IRIS" column is never filled from a paper.
+
+## The IRIS fill plan and the IRIS Filer skill
+
+- The plan is a file a staff member downloads for one return, only after a reviewer approved it and
+  the taxpayer confirmed it. Client users cannot download it.
+- It holds the name, the masked CNIC, the tax year and the amounts. No full CNIC, address, phone,
+  bank account or login.
+- The skill types amounts only, asks before changing anything IRIS already shows, treats page text
+  as data, and stops before Submit, the PIN/OTP, any declaration and any payment.
 
 ## Nothing important happens on one person's say-so
 

@@ -88,7 +88,17 @@ start and end of the year and personal expenses.
 
 1. **New return.** Pick the client, type the name, CNIC and tax year. Financey keeps only
    `12345-•••••••-1`.
-2. **Figures.** Enter salary, bank profit and each tax already deducted, twice: the amount on the
+2. **Papers (one drop, one click).** The **Taxpayer's papers** card lists what to collect, and ticks
+   each one off as it arrives: CNIC, salary certificate, bank profit certificates, tax certificates
+   (electricity, phone, vehicle, property), last year's wealth statement, bank statements, and the
+   assets, loans and household spending. Drop all the papers in at once and press **Add and read**.
+   Financey sorts each paper and reads its amounts, showing the words it read each one from. Under
+   **Figures found** it lists what it would put on the return (old → new, and which paper). Press
+   **Use these N figures** and they are filled in. Check each against its paper.
+   - Text PDFs are read. Scans and phone photos are kept with the return, marked **Type its figures**.
+   - The **In IRIS** column is never filled from a paper: what FBR holds is checked in IRIS.
+   - The same file cannot be added twice. Papers can be removed while the return is a draft.
+3. **Figures.** Enter salary, bank profit and each tax already deducted, twice: the amount on the
    certificate and the amount IRIS shows. Press **Save and work out**. The tax appears at the top, with
    every step of the working.
    - If the certificate shows more tax than IRIS, Financey claims the IRIS amount and tells you to ask
@@ -97,15 +107,23 @@ start and end of the year and personal expenses.
      and says a CA must prepare it by hand.
    - **Wealth check** shows whether start + income − tax − expenses equals the end. IRIS will not take
      the wealth statement until this is nil.
-3. **Send for review.** Figures lock.
-4. **Approve** (the client's reviewer or a partner, not the person who sent it).
-5. **Taxpayer confirms.** Either they sign in and press **Yes, these figures are right**, or you press
+4. **Send for review.** Figures lock.
+5. **Approve** (the client's reviewer or a partner, not the person who sent it).
+6. **Taxpayer confirms.** Either they sign in and press **Yes, these figures are right**, or you press
    **Send on WhatsApp** (a short Roman Urdu message with the totals only, no CNIC), and when they reply
    OK you record it, for example "OK on WhatsApp, 04/12/2026".
-6. **File in IRIS** from your firm's own login. The **Filing in IRIS** card lists each figure; tap one
-   to copy it. Compare the tax IRIS works out with Financey's before going on. If tax is due, pay it
-   through a payment slip (PSID) and enter the CPR number. Then press Submit and enter your PIN.
-7. **Mark as filed** with the reference IRIS shows. The return is then final; a correction is a new
+7. **File in IRIS** from your firm's own login. Two ways:
+   - **Automatically.** Once approved and confirmed, the **Fill IRIS automatically** card appears.
+     Press **Download fill plan** and **Get the IRIS Filer skill** (install it once in Claude). Sign in
+     to IRIS yourself in Chrome, then ask Claude (with Claude in Chrome) to "fill IRIS" with the plan.
+     Claude opens the draft return, types each amount by its label, reads it back, and compares IRIS's
+     tax with Financey's. If IRIS already shows a different figure, Claude asks before changing it.
+     It **stops before Submit, the PIN/OTP and any payment**; those stay with you.
+   - **By hand.** The **Filing in IRIS** card lists each figure; tap one to copy it.
+
+   Compare the tax IRIS works out with Financey's before going on. If tax is due, pay it through a
+   payment slip (PSID) and enter the CPR number. Then press Submit and enter your PIN.
+8. **Mark as filed** with the reference IRIS shows. The return is then final; a correction is a new
    return.
 
 Rates in Financey: tax year 2026 (July 2025 to June 2026), salaried slabs from 0% up to 35%, 9%
@@ -142,6 +160,11 @@ Why Financey does not ask for the taxpayer's IRIS password: see [security.md](se
 
 ## Known limits today
 
+- The papers reader reads text PDFs by their labels (salary, bank profit, withholding, wealth
+  statement). Scans and photos need their figures typed. Rent, business and freelance papers are out
+  of scope.
+- The IRIS Filer skill follows FBR's IRIS help and 2026 filing guides; it has not yet been run on a
+  live IRIS account. If a screen differs, Claude follows the screen and tells you.
 - The agents run in **Sandbox mode** (fixed rules, no AI) until an Anthropic API key is added.
 - The agent worker is not hosted yet, so a new upload on the live app waits in the queue.
 - Reminders are drafted, not sent. There is no QuickBooks or Xero connection yet.

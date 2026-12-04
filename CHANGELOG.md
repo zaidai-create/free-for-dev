@@ -1,5 +1,23 @@
 # Changelog
 
+## Taxpayer's papers and IRIS auto-fill (04/12/2026)
+
+- **Taxpayer's papers** on each return: a checklist of what clients bring (CNIC, salary certificate,
+  bank profit certificates, withholding certificates, last year's wealth statement, bank statements,
+  assets and spending), one drop zone for all of them, and a reader for text PDFs that sorts each
+  paper and finds its amounts by label (`src/lib/fbr-papers.ts`, 10 unit tests).
+- **One click** ("Use these N figures") fills salary, bank profit, net assets and the 149/151/235/236/
+  231B/236C/236K lines, summed across papers, never the IRIS column. Logged as "Figures filled from
+  the papers".
+- Table `tax_return_documents` with RLS, column grants, draft-only inserts, unique per file hash, and
+  RPCs `mark_return_documents_used` and `remove_return_document` (14 pgTAP tests).
+- **IRIS fill plan** (`/returns/[id]/iris-plan`): staff only, approved and confirmed returns only,
+  masked CNIC, the amounts, the totals IRIS should show and what to stop before.
+- **IRIS Filer skill** (`skills/iris-filer`, download `/iris-filer.zip`): Claude in Chrome fills the
+  draft return in the CA's own signed-in IRIS, asks before changing prefilled amounts, compares the
+  tax, and stops before Submit, PIN/OTP, PSID and declarations. `check_plan.py` validates a plan.
+- Fixed: the return page scrolled sideways on phones when a long file name was shown.
+
 ## Personal tax returns for FBR IRIS, and security hardening (04/12/2026)
 
 - **Tax Returns**: salaried people's income tax returns (forms 114(1) and 116(2)), tax year 2026.

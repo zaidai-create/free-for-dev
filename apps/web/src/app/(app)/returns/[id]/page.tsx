@@ -1,14 +1,16 @@
-import { AlertTriangle, Check, ChevronLeft, CircleAlert, Info, KeyRound, Lock, Scale } from "lucide-react";
+import { AlertTriangle, Bot, Check, ChevronLeft, CircleAlert, Download, FileText, Info, KeyRound, Lock, Scale } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Badge } from "@/components/ui";
+import { Badge, buttonClass } from "@/components/ui";
 import { formatDate, formatDateTime, formatPaisa, todayInPakistan } from "@/lib/format";
+import { PAPER_KINDS, type PaperKind, proposeFigures } from "@/lib/fbr-papers";
 import { RULES, taxpayerMessage, wealthCheck } from "@/lib/pk-tax";
 import { getViewer } from "@/lib/session";
 import { getSupabase } from "@/lib/supabase/server";
 import { CopyValue, FiguresForm, ReturnActions, WhatsAppSummary } from "../controls";
-import { RETURN_COLUMNS, isSupportedYear, readCredits, resultFor, stageOf } from "../data";
+import { RETURN_COLUMNS, isSupportedYear, paperFromRow, readCredits, readFound, resultFor, stageOf } from "../data";
+import { AddPapers, RemovePaper, UseFigures } from "../papers";
 
 export const metadata: Metadata = { title: "Tax return" };
 
@@ -46,6 +48,19 @@ export default async function ReturnPage({ params }: { params: Promise<{ id: str
     : { data: [] as { id: string; full_name: string | null }[] };
   const nameOf = (actor: string | null) => actors?.find((a) => a.id === actor)?.full_name ?? "Someone";
 
+  const { data: paperRows } = await supabase
+    .from("tax_return_documents")
+    .select("id, kind, file_name, storage_path, status, found, created_at, used_at")
+    .eq("return_id", r.id)
+    .is("deleted_at", null)
+    .order("created_at", { ascending: true });
+  const papers = await Promise.all(
+    (paperRows ?? []).map(async (p) => {
+      const { data: link } = await supabase.storage.from("client-documents").createSignedUrl(p.storage_path, 600);
+      return { ...p, url: link?.signedUrl ?? null, read: readFound(p.found) };
+    }),
+  );
+
   const result = resultFor(r);
   const { credits, unreadable } = readCredits(r.credits);
   const stage = stageOf(r);
@@ -82,6 +97,24 @@ export default async function ReturnPage({ params }: { params: Promise<{ id: str
         balanceText: formatPaisa(Math.abs(result.balance)),
       })
     : "";
+
+  const proposal =
+    r.status === "draft" && isStaff
+      ? proposeFigures(
+          { salary: Number(r.salary_paisa), bankProfit: Number(r.bank_profit_paisa), wealthOpening: r.wealth_opening_paisa === null ? null : Number(r.wealth_opening_paisa), credits },
+          (paperRows ?? []).map(paperFromRow),
+        )
+      : null;
+  const haveKinds = new Set(papers.map((p) => p.kind));
+  const checklist: { label: string; hint: string; done: boolean }[] = [
+    { label: "CNIC", hint: "Seen once to start the return; only the masked number is kept", done: true },
+    { label: "Salary certificate", hint: "From every employer for the year", done: haveKinds.has("salary_certificate") },
+    { label: "Bank profit certificates", hint: "Every bank with a savings or deposit account", done: haveKinds.has("bank_profit_certificate") },
+    { label: "Tax certificates", hint: "Electricity, phone and internet, vehicle token, property", done: haveKinds.has("withholding_certificate") },
+    { label: "Last year's wealth statement", hint: "Or last year's return, for net assets on 1 July", done: haveKinds.has("last_year_wealth_statement") || r.wealth_opening_paisa !== null },
+    { label: "Bank statements", hint: "Balances on 30 June for the wealth statement", done: haveKinds.has("bank_statement") },
+    { label: "Assets, loans and household spending", hint: "Ask the taxpayer; type them in the wealth statement below", done: r.wealth_closing_paisa !== null && r.personal_expenses_paisa !== null },
+  ];
 
   const credit = (section: string) => credits.find((c) => c.section === section);
   const claimed = (section: string) => {
@@ -128,7 +161,7 @@ export default async function ReturnPage({ params }: { params: Promise<{ id: str
         ))}
       </ol>
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
         <div className="flex min-w-0 flex-col gap-6 max-lg:contents">
           {result && Number(r.salary_paisa) + Number(r.bank_profit_paisa) + Number(r.other_income_paisa) === 0 ? (
             <section className={`${card} px-6 py-5 max-lg:order-first`} aria-label="Result">
@@ -181,6 +214,91 @@ export default async function ReturnPage({ params }: { params: Promise<{ id: str
             </Alert>
           ) : null}
           {unreadable ? <Alert tone="bad" icon={CircleAlert} title="Some deductions could not be read">Open the figures and save them again.</Alert> : null}
+
+          {r.status === "draft" || papers.length > 0 ? (
+            <section className={`${card} p-5 sm:p-6`} aria-label="Taxpayer's papers">
+              <h2 className="text-[18px] font-semibold tracking-tight">Taxpayer&apos;s papers</h2>
+              <p className="mb-4 text-[14px] text-muted">
+                {r.status === "draft"
+                  ? "Add everything the taxpayer gave you in one go. Financey sorts each paper, reads the amounts it can, and fills the figures when you say so."
+                  : "The papers this return was prepared from."}
+              </p>
+              {r.status === "draft" ? (
+                <ul className="mb-5 grid gap-x-6 gap-y-2.5 sm:grid-cols-2" aria-label="What the taxpayer gives">
+                  {checklist.map((c) => (
+                    <li key={c.label} className="flex gap-2.5 text-[14px]">
+                      <span className={`mt-0.5 grid size-5 shrink-0 place-items-center rounded-full ${c.done ? "bg-good text-accent-ink" : "border border-line-strong"}`} aria-hidden>
+                        {c.done ? <Check size={12} strokeWidth={3} /> : null}
+                      </span>
+                      <span>
+                        <span className={c.done ? "font-medium" : ""}>{c.label}</span>
+                        <span className="sr-only">{c.done ? " (done)" : " (still needed)"}</span>
+                        <span className="block text-[12px] text-faint">{c.hint}</span>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+              {r.status === "draft" ? <AddPapers returnId={r.id} /> : null}
+
+              {papers.length > 0 ? (
+                <ul className="mt-5 divide-y divide-line overflow-hidden rounded-[18px] border border-line" aria-label="Papers added">
+                  {papers.map((p) => (
+                    <li key={p.id} className="flex items-start gap-3 px-4 py-3">
+                      <FileText size={18} className="mt-0.5 shrink-0 text-muted" aria-hidden />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          {p.url ? (
+                            <a href={p.url} target="_blank" rel="noreferrer" className="truncate font-medium text-accent hover:underline">{p.file_name}</a>
+                          ) : <span className="truncate font-medium">{p.file_name}</span>}
+                          <Badge tone={p.status === "used" ? "good" : p.status === "read" ? "info" : "warn"}>
+                            {p.status === "used" ? "Used" : p.status === "read" ? "Read" : "Type its figures"}
+                          </Badge>
+                        </div>
+                        <p className="text-[12px] text-faint">{PAPER_KINDS[p.kind as PaperKind].title}</p>
+                        {p.read.amounts.length > 0 ? (
+                          <ul className="mt-1 flex flex-col gap-0.5 text-[13px]">
+                            {p.read.amounts.map((a) => (
+                              <li key={`${a.field}-${a.label}`} className="flex justify-between gap-3">
+                                <span className="min-w-0 truncate text-muted" title={a.label}>&ldquo;{a.label}&rdquo;</span>
+                                <span className="num shrink-0 font-medium">{formatPaisa(a.paisa)}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        ) : null}
+                      </div>
+                      {editable ? <RemovePaper id={p.id} returnId={r.id} name={p.file_name} /> : null}
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+
+              {proposal && proposal.changes.length === 0 && papers.some((p) => p.status === "used") ? (
+                <p role="status" className="mt-4 flex items-start gap-2 rounded-[14px] bg-good-soft px-3 py-2 text-[13px] text-good">
+                  <Check size={15} className="mt-0.5 shrink-0" aria-hidden />
+                  <span>Figures filled from the papers{(() => { const last = papers.map((p) => p.used_at).filter((d): d is string => d !== null).sort().at(-1); return last ? ` on ${formatDateTime(last)}` : ""; })()}. Check each against its paper and fill the IRIS column before sending for review.</span>
+                </p>
+              ) : null}
+              {proposal && proposal.changes.length > 0 ? (
+                <div className="mt-5 rounded-[18px] bg-accent-soft p-4" role="region" aria-label="Figures found">
+                  <p className="mb-2 font-semibold">Financey found {proposal.changes.length} figure{proposal.changes.length === 1 ? "" : "s"} in the papers</p>
+                  <ul className="mb-3 flex flex-col gap-1.5 text-[14px]">
+                    {proposal.changes.map((c) => (
+                      <li key={c.what} className="flex flex-wrap items-baseline justify-between gap-x-3">
+                        <span className="min-w-0">{c.what}<span className="block text-[12px] text-faint">from {c.sources.join(", ")}</span></span>
+                        <span className="num shrink-0 whitespace-nowrap">
+                          {c.from !== null && c.from !== 0 ? <span className="text-faint line-through">{formatPaisa(c.from)}</span> : null}{" "}
+                          <span className="font-semibold">{formatPaisa(c.to)}</span>
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                  <UseFigures returnId={r.id} count={proposal.changes.length} />
+                  <p className="mt-2 text-[12px] text-muted">Read from the papers by matching their labels. Check each against the paper. The IRIS column is never filled from a paper: check it in IRIS.</p>
+                </div>
+              ) : null}
+            </section>
+          ) : null}
 
           {editable ? (
             <section aria-label="Figures">
@@ -277,7 +395,24 @@ export default async function ReturnPage({ params }: { params: Promise<{ id: str
           {isStaff && result && (r.status === "approved" || r.status === "filed") ? (
             <section className={`${card} p-5`} aria-label="Filing in IRIS">
               <h2 className="mb-1 flex items-center gap-2 text-[17px] font-semibold"><KeyRound size={17} className="text-muted" aria-hidden /> Filing in IRIS</h2>
-              <p className="mb-4 text-[13px] text-muted">Tap a figure to copy it, then paste it in IRIS.</p>
+              {r.status === "approved" && confirmed && result.needsCa.length === 0 ? (
+                <div className="mb-5 rounded-[18px] bg-accent-soft p-4" role="region" aria-label="Fill IRIS automatically">
+                  <p className="flex items-center gap-2 font-semibold"><Bot size={17} aria-hidden /> Fill IRIS automatically</p>
+                  <p className="mt-1 mb-3 text-[13px] text-muted">
+                    Claude opens IRIS in your own Chrome, types these figures, checks IRIS&apos;s tax against Financey&apos;s and stops. You sign in, then press Submit and enter your PIN yourself.
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    <a href={`/returns/${r.id}/iris-plan`} download className={buttonClass.primary}><Download size={16} aria-hidden /> Download fill plan</a>
+                    <a href="/iris-filer.zip" download className={buttonClass.quiet}>Get the IRIS Filer skill</a>
+                  </div>
+                  <ol className="mt-3 list-decimal ps-5 text-[13px] text-muted">
+                    <li>Once: add the IRIS Filer skill to Claude and connect Claude in Chrome.</li>
+                    <li>In Claude, say &ldquo;fill IRIS with this plan&rdquo; and attach the fill plan.</li>
+                    <li>Sign in to IRIS when asked. Check the draft Claude leaves, then submit it yourself.</li>
+                  </ol>
+                </div>
+              ) : null}
+              <p className="mb-4 text-[13px] text-muted">{r.status === "approved" && confirmed ? "Or do it by hand: tap a figure to copy it, then paste it in IRIS." : "Tap a figure to copy it, then paste it in IRIS."}</p>
               <ol className="flex flex-col gap-4 text-[14px]">
                 <Step n={1}>Sign in to <span className="font-medium">iris.fbr.gov.pk</span> with your firm&apos;s own login. Financey never sees it.</Step>
                 <Step n={2}>Open the return for this taxpayer&apos;s CNIC (from your client file) and pick form 114(1), tax year {r.tax_year}.</Step>
@@ -338,6 +473,7 @@ const HISTORY: Record<string, string> = {
   tax_return_confirmed: "Taxpayer confirmed",
   tax_return_filed: "Marked as filed",
   tax_return_discarded: "Discarded",
+  tax_return_filled_from_documents: "Figures filled from the papers",
 };
 
 function Step({ n, children }: { n: number; children: React.ReactNode }) {

@@ -1,6 +1,7 @@
 import "server-only";
 import { z } from "zod";
-import { type Credit, type ReturnResult, type TaxYear, TAX_YEARS, computeReturn } from "@/lib/pk-tax";
+import type { FoundAmount, PaperOnFile } from "@/lib/fbr-papers";
+import { CREDIT_SECTIONS, type Credit, type ReturnResult, type TaxYear, TAX_YEARS, computeReturn } from "@/lib/pk-tax";
 import type { Tone } from "@/lib/labels";
 import type { Database } from "@/lib/supabase/database.types";
 
@@ -68,3 +69,27 @@ export const FILTERS = [
   { key: "filed", label: "Filed" },
 ] as const;
 export type FilterKey = (typeof FILTERS)[number]["key"];
+
+const sectionSchema = z.enum(CREDIT_SECTIONS.map((c) => c.section) as [string, ...string[]]);
+const foundSchema = z.object({
+  amounts: z
+    .array(
+      z.discriminatedUnion("field", [
+        z.object({ field: z.enum(["salary", "bank_profit", "wealth_opening"]), paisa: z.number().int().positive(), label: z.string().max(200) }),
+        z.object({ field: z.literal("credit"), section: sectionSchema, paisa: z.number().int().positive(), label: z.string().max(200) }),
+      ]),
+    )
+    .max(40)
+    .catch([]),
+  summary: z.string().max(200).catch(""),
+});
+
+/** What was read from a paper, checked again: a record that does not parse gives no amounts. */
+export function readFound(value: unknown): { amounts: FoundAmount[]; summary: string } {
+  const parsed = foundSchema.safeParse(value);
+  return parsed.success ? { amounts: parsed.data.amounts as FoundAmount[], summary: parsed.data.summary } : { amounts: [], summary: "" };
+}
+
+export function paperFromRow(row: { id: string; file_name: string; status: "read" | "not_read" | "used"; found: unknown }): PaperOnFile {
+  return { id: row.id, fileName: row.file_name, status: row.status, amounts: readFound(row.found).amounts };
+}

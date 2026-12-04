@@ -30,7 +30,10 @@ introduces a number of its own is replaced by the plain figures.
 **For the firm's day.** Today (everything waiting, riskiest first), month-end close with
 blockers, bulk approval of low-risk items, a 13-week cash forecast, and **Tax Returns**: salaried
 people's FBR returns worked out, checked against IRIS, approved, confirmed by the taxpayer and
-filed by the CA from the firm's own IRIS login. See `docs/user-guide.md` and `docs/security.md`.
+filed by the CA from the firm's own IRIS login. The taxpayer's papers go in with one drop and their
+figures onto the return with one click; an approved return downloads an **IRIS fill plan** that the
+`skills/iris-filer` Claude skill types into IRIS, stopping before Submit, PIN and payment. See
+`docs/user-guide.md` and `docs/security.md`.
 
 **Controls.** Row level security on every table; posting happens only inside `decide_approval`
 (balanced entries, open periods); posted books are never edited or deleted, only reversed; an
@@ -67,6 +70,7 @@ The agent worker is not hosted yet, so uploads queue but are not processed onlin
 - `supabase/` migrations and pgTAP tests (76 checks)
 - `apps/api/` FastAPI service, the eight agents (`app/agents/`), the worker (`app/worker.py`); 69 tests
 - `apps/web/` Next.js dashboard; 9 unit tests, 17 browser tests at desktop and phone sizes
+- `skills/iris-filer/` Claude skill that fills an approved return into FBR IRIS (zipped to `apps/web/public/iris-filer.zip`)
 - `scripts/` demo seeds (everything in them is invented)
 
 ## Run it locally

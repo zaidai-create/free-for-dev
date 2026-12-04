@@ -74,6 +74,10 @@ Tick each line. If what you see differs from "Expect", note the step number.
 | R6 | As the client user: open the return | Totals and "Yes, these figures are right"; no editing, no IRIS card |
 | R7 | Confirm, then as the reviewer: reference `TEST-1`, Mark as filed | "Marked as filed."; History lists every step with names |
 | R8 | As an accountant not on the client, open the same address | "Page not found" |
+| R9 | New return; drop the four PDFs in `apps/web/e2e/fixtures/` into Taxpayer's papers; Add and read | "4 of 4 added."; each paper shows its kind and amounts; checklist ticks |
+| R10 | Use these 6 figures | Salary 2,500,000, bank profit 100,000, net assets 2,000,000; 149/151/235 lines; IRIS column empty; papers "Used" |
+| R11 | After approval and the taxpayer's confirmation, as the reviewer: Download fill plan | A JSON file with the masked CNIC only; `python3 skills/iris-filer/scripts/check_plan.py <file>` prints the fill list |
+| R12 | As the client user, open `<return address>/iris-plan` | Refused (403) |
 
 ## F. Data isolation
 
@@ -95,8 +99,8 @@ Tick each line. If what you see differs from "Expect", note the step number.
 Automated checks, from the repository root:
 
 ```
-pnpm db:test                         # 116 database checks, including month-end close and tax returns
-cd apps/web && npx vitest run        # 38 unit checks, including the forecast and tax maths
+pnpm db:test                         # 130 database checks, including tax returns and their papers
+cd apps/web && npx vitest run        # 48 unit checks, including the tax maths and the papers reader
 SEED_PASSWORD=... SUPABASE_URL=... SUPABASE_SECRET_KEY=... SUPABASE_PUBLISHABLE_KEY=... \
-  npx playwright test --trace off    # 23 browser checks against a seeded local database
+  npx playwright test --trace off    # 25 browser checks against a seeded local database
 ```
