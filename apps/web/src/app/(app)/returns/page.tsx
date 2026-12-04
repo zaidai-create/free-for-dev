@@ -24,6 +24,19 @@ export default async function ReturnsPage({ searchParams }: { searchParams: Prom
     .is("deleted_at", null)
     .order("updated_at", { ascending: false })
     .limit(500);
+  // PGRST205: the table is not in the database yet (the migration has not been run there).
+  if (error?.code === "PGRST205") {
+    return (
+      <>
+        <PageHeader title="Tax Returns" />
+        <div className="card">
+          <EmptyState icon={FileCheck2} title="Tax Returns needs a database update">
+            A partner runs the file supabase/migrations/20261204090000_personal_tax_returns.sql once in the Supabase SQL Editor. Nothing else changes.
+          </EmptyState>
+        </div>
+      </>
+    );
+  }
   if (error) throw new Error("The returns could not be loaded.");
 
   const all = data;
