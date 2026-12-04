@@ -15,6 +15,8 @@
 - No IRIS password, PIN or full CNIC is stored; the database rejects a full CNIC.
 - Today shows returns waiting for review or filing.
 - Forms keep what was typed when a save is refused.
+- Sign-in says when the database cannot be reached or there were too many tries, instead of
+  blaming the password.
 - Security: Next.js 16.4.5 (fixes 7 moderate advisories in 16.4.3; `pnpm audit` clean), HSTS,
   Cross-Origin-Opener-Policy and a Content-Security-Policy that blocks framing, plugins and
   off-site form posts. New `docs/security.md`.

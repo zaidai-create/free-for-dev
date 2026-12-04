@@ -20,7 +20,13 @@ export async function signIn(_previous: SignInState, formData: FormData): Promis
 
   const supabase = await getSupabase();
   const { error } = await supabase.auth.signInWithPassword(parsed.data);
-  // One message for every failure, so the form never reveals which emails have accounts.
-  if (error) return { error: "That email and password do not match an account." };
+  if (error) {
+    // Too many tries, or the sign-in service could not be reached: say so, rather than blaming
+    // the password. Neither message reveals whether the email has an account.
+    if (error.status === 429) return { error: "Too many attempts. Wait a few minutes, then try again." };
+    if (!error.status || error.status >= 500) return { error: "Financey cannot reach its database right now. Try again in a minute; if it keeps happening, tell your partner." };
+    // One message for every wrong email or password, so the form never reveals which emails have accounts.
+    return { error: "That email and password do not match an account." };
+  }
   redirect("/today");
 }
