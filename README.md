@@ -27,6 +27,11 @@ PDFs and CSV exports, which say so instead of guessing on photos or scans. Figur
 CFO answers and tax workpapers are computed from posted entries in both modes; AI text that
 introduces a number of its own is replaced by the plain figures.
 
+**For the firm's day.** Today (everything waiting, riskiest first), month-end close with
+blockers, bulk approval of low-risk items, a 13-week cash forecast, and **Tax Returns**: salaried
+people's FBR returns worked out, checked against IRIS, approved, confirmed by the taxpayer and
+filed by the CA from the firm's own IRIS login. See `docs/user-guide.md` and `docs/security.md`.
+
 **Controls.** Row level security on every table; posting happens only inside `decide_approval`
 (balanced entries, open periods); posted books are never edited or deleted, only reversed; an
 append-only audit log; tax rules need a reviewer, a rate and a stated source.

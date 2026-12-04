@@ -77,6 +77,43 @@ Hand (1100) and Bank Accounts (1110).
 Only approved entries count. If the expected line goes below zero you see a red warning; if only
 the worst case does, an amber one.
 
+## Tax Returns (Insights → Tax Returns)
+
+Personal income tax returns for salaried people: worked out, checked against FBR's record, approved,
+confirmed by the taxpayer, then filed by you in IRIS.
+
+**What you need from the taxpayer:** CNIC, the employer's salary certificate, the bank's profit and
+tax certificate, and the tax shown in IRIS for the year. For the wealth statement: net assets at the
+start and end of the year and personal expenses.
+
+1. **New return.** Pick the client, type the name, CNIC and tax year. Financey keeps only
+   `12345-•••••••-1`.
+2. **Figures.** Enter salary, bank profit and each tax already deducted, twice: the amount on the
+   certificate and the amount IRIS shows. Press **Save and work out**. The tax appears at the top, with
+   every step of the working.
+   - If the certificate shows more tax than IRIS, Financey claims the IRIS amount and tells you to ask
+     the employer or bank to file the rest. Claiming more than FBR holds brings a notice.
+   - Any other income (rent, business, abroad) or more than Rs 5 million of bank profit: Financey stops
+     and says a CA must prepare it by hand.
+   - **Wealth check** shows whether start + income − tax − expenses equals the end. IRIS will not take
+     the wealth statement until this is nil.
+3. **Send for review.** Figures lock.
+4. **Approve** (the client's reviewer or a partner, not the person who sent it).
+5. **Taxpayer confirms.** Either they sign in and press **Yes, these figures are right**, or you press
+   **Send on WhatsApp** (a short Roman Urdu message with the totals only, no CNIC), and when they reply
+   OK you record it, for example "OK on WhatsApp, 04/12/2026".
+6. **File in IRIS** from your firm's own login. The **Filing in IRIS** card lists each figure; tap one
+   to copy it. Compare the tax IRIS works out with Financey's before going on. If tax is due, pay it
+   through a payment slip (PSID) and enter the CPR number. Then press Submit and enter your PIN.
+7. **Mark as filed** with the reference IRIS shows. The return is then final; a correction is a new
+   return.
+
+Rates in Financey: tax year 2026 (July 2025 to June 2026), salaried slabs from 0% up to 35%, 9%
+surcharge above Rs 1 crore, 20% on bank profit (section 7B). Tax year 2027 will be added once a CA has
+checked the Finance Act 2026 rates.
+
+Why Financey does not ask for the taxpayer's IRIS password: see [security.md](security.md).
+
 ## The other screens
 
 | Screen | What it is for |
@@ -97,7 +134,8 @@ the worst case does, an amber one.
 
 ## What Financey never does
 
-- Post an entry, pay anyone or file a return on its own.
+- Post an entry, pay anyone or file a return on its own. It never presses Submit in IRIS.
+- Ask for or keep IRIS passwords or PINs.
 - Use a tax rate a CA has not approved.
 - Show one client's data to another client's people.
 - Make up a figure: every number comes from a document or the books.

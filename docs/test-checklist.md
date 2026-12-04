@@ -62,6 +62,19 @@ Tick each line. If what you see differs from "Expect", note the step number.
 | E3 | Read "How this is worked out" | The rules match the user guide; the amount left out for very late customers is shown |
 | E4 | Compare "Cash and bank today" with the latest Financial Reports balance sheet | Equals Cash in Hand + Bank Accounts there, if nothing has been posted since |
 
+## E2. Tax Returns
+
+| # | Do | Expect |
+|---|---|---|
+| R1 | As the accountant: Tax Returns → New return, CNIC `35202-1234567-1` | The return shows `35202-•••••••-1`; the full number appears nowhere |
+| R2 | Salary `12.5`, Save | "Salary: write whole rupees…"; `12.5` is still in the box |
+| R3 | Salary 2,500,000; Salary (149) certificate 185,000, IRIS 170,000; Save | Tax to pay Rs 15,000; amber "Certificate and FBR's record do not match" |
+| R4 | Send for review | Figures lock; no Approve button for the accountant |
+| R5 | As the reviewer: Approve | "Approved. Now ask the taxpayer to confirm." A Roman Urdu message with Send on WhatsApp |
+| R6 | As the client user: open the return | Totals and "Yes, these figures are right"; no editing, no IRIS card |
+| R7 | Confirm, then as the reviewer: reference `TEST-1`, Mark as filed | "Marked as filed."; History lists every step with names |
+| R8 | As an accountant not on the client, open the same address | "Page not found" |
+
 ## F. Data isolation
 
 | # | Do | Expect |
@@ -82,8 +95,8 @@ Tick each line. If what you see differs from "Expect", note the step number.
 Automated checks, from the repository root:
 
 ```
-pnpm db:test                         # 92 database checks, including the month-end close rules
-cd apps/web && npx vitest run        # 20 unit checks, including the forecast maths
+pnpm db:test                         # 116 database checks, including month-end close and tax returns
+cd apps/web && npx vitest run        # 38 unit checks, including the forecast and tax maths
 SEED_PASSWORD=... SUPABASE_URL=... SUPABASE_SECRET_KEY=... SUPABASE_PUBLISHABLE_KEY=... \
-  npx playwright test --trace off    # 22 browser checks against a seeded local database
+  npx playwright test --trace off    # 23 browser checks against a seeded local database
 ```

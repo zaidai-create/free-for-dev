@@ -1,5 +1,26 @@
 # Changelog
 
+## Personal tax returns for FBR IRIS, and security hardening (04/12/2026)
+
+- **Tax Returns**: salaried people's income tax returns (forms 114(1) and 116(2)), tax year 2026.
+  Draft → In review → Approved → Taxpayer confirmed → Filed, each step enforced in the database
+  (`set_return_status`, `confirm_tax_return`, `mark_return_filed`, `discard_tax_return`) and
+  written to the audit log. A reviewer cannot approve a return they sent; a filed return is final.
+- Tax worked out in whole rupees from the TY2026 slabs, 9% surcharge above Rs 1 crore and 20% on
+  bank profit, with each step shown. Tax deducted is checked against what IRIS holds and the lower
+  amount is claimed. Cases outside its scope (other income, bank profit above Rs 5 million) go to a CA.
+- Wealth check (start + income − tax − expenses = end), a Roman Urdu WhatsApp summary for the
+  taxpayer (totals only), and a "Filing in IRIS" card with one-tap copy for each figure.
+- Taxpayers confirm from their own login, or staff record how they confirmed.
+- No IRIS password, PIN or full CNIC is stored; the database rejects a full CNIC.
+- Today shows returns waiting for review or filing.
+- Forms keep what was typed when a save is refused.
+- Security: Next.js 16.4.5 (fixes 7 moderate advisories in 16.4.3; `pnpm audit` clean), HSTS,
+  Cross-Origin-Opener-Policy and a Content-Security-Policy that blocks framing, plugins and
+  off-site form posts. New `docs/security.md`.
+- Tests: 116 database (24 new), 38 web unit (18 new), 23 browser (1 new, plus new pages in the
+  layout check).
+
 ## Easier daily work for CA firms (24/11/2026)
 
 - **Today**: the landing page after sign-in. Across all clients: items to approve (riskiest

@@ -1,4 +1,4 @@
-import { AlertTriangle, ArrowRight, CalendarClock, CheckCircle2, ClipboardCheck, FileWarning, HandCoins, Receipt, type LucideIcon } from "lucide-react";
+import { AlertTriangle, ArrowRight, CalendarClock, CheckCircle2, ClipboardCheck, FileCheck2, FileWarning, HandCoins, Receipt, type LucideIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Badge, PageHeader, Panel, Section } from "@/components/ui";
@@ -23,7 +23,7 @@ export default async function TodayPage() {
   const today = todayInPakistan();
   const lastMonth = firstOfPreviousMonth(today);
 
-  const [approvalsR, docsR, receivablesR, payablesR, deadlinesR, periodsR, reviewerR, failedR] = await Promise.all([
+  const [approvalsR, docsR, receivablesR, payablesR, deadlinesR, periodsR, reviewerR, failedR, returnsR] = await Promise.all([
     supabase.from("approvals").select("id, client_id, summary, risk, created_at, clients(name)").eq("status", "pending").order("created_at"),
     supabase.from("documents").select("id, original_filename, status, client_id, clients(name)").in("status", ["needs_review", "failed"]).order("created_at", { ascending: false }).limit(50),
     supabase.from("invoices").select("id, counterparty, number, due_date, total_paisa, paid_paisa, client_id, clients(name)")
@@ -34,6 +34,7 @@ export default async function TodayPage() {
     supabase.from("reporting_periods").select("id, client_id, status, period_start, clients(name, status)").eq("period_start", lastMonth),
     supabase.from("client_members").select("client_id").eq("user_id", viewer.id).eq("role", "reviewer"),
     supabase.from("agent_tasks").select("id", { count: "exact", head: true }).eq("status", "failed"),
+    supabase.from("tax_returns").select("id, status, client_confirmed_at").in("status", ["in_review", "approved"]).is("deleted_at", null),
   ]);
   if (approvalsR.error || receivablesR.error || periodsR.error) throw new Error("Today could not be loaded.");
 
@@ -52,6 +53,8 @@ export default async function TodayPage() {
   const deadlines = deadlinesR.data ?? [];
   const docs = docsR.data ?? [];
   const failed = failedR.count ?? 0;
+  // Returns waiting on the firm: a review, or filing once the taxpayer has said OK.
+  const returnsWaiting = (returnsR.data ?? []).filter((r) => r.status === "in_review" || r.client_confirmed_at !== null).length;
 
   const periods = periodsR.data.filter((p) => p.clients?.status !== "archived").sort((a, b) => (a.clients?.name ?? "").localeCompare(b.clients?.name ?? ""));
   const blockers = await Promise.all(
@@ -70,6 +73,7 @@ export default async function TodayPage() {
     overdue.length && { icon: HandCoins, text: `${formatPaisa(overdueTotal)} overdue from customers`, href: "/receivables", tone: "bad" },
     bills.length && { icon: Receipt, text: `${formatPaisa(billsTotal)} in bills due this week`, href: "/payables", tone: "warn" },
     deadlines.length && { icon: CalendarClock, text: `${deadlines.length} tax deadline${deadlines.length > 1 ? "s" : ""} in 30 days`, href: "/tax", tone: "warn" },
+    returnsWaiting && { icon: FileCheck2, text: `${returnsWaiting} tax return${returnsWaiting > 1 ? "s" : ""} to review or file`, href: "/returns", tone: "warn" },
     failed && { icon: AlertTriangle, text: `${failed} agent run${failed > 1 ? "s" : ""} failed`, href: "/agents", tone: "bad" },
   ].filter(Boolean) as { icon: LucideIcon; text: string; href: string; tone: "bad" | "warn" }[];
 

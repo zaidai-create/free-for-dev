@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { PEOPLE, signIn } from "./helpers";
 
-const PAGES = ["/", "/clients", "/approvals", "/activity", "/settings", "/documents", "/agents", "/bookkeeping", "/reconciliation", "/payables", "/receivables", "/reports?month=2026-10", "/cfo", "/tax", "/audit"];
+const PAGES = ["/", "/clients", "/approvals", "/activity", "/settings", "/documents", "/agents", "/bookkeeping", "/reconciliation", "/payables", "/receivables", "/reports?month=2026-10", "/cfo", "/tax", "/audit", "/today", "/forecast", "/returns", "/returns/new"];
 
 test("no page scrolls sideways, and security headers are set", async ({ page }) => {
   const response = await page.goto("/login");
@@ -9,6 +9,8 @@ test("no page scrolls sideways, and security headers are set", async ({ page }) 
   expect(headers["x-frame-options"]).toBe("DENY");
   expect(headers["x-content-type-options"]).toBe("nosniff");
   expect(headers["x-powered-by"]).toBeUndefined();
+  expect(headers["strict-transport-security"]).toContain("max-age=");
+  expect(headers["content-security-policy"]).toContain("frame-ancestors 'none'");
 
   await signIn(page, PEOPLE.partner);
   for (const path of PAGES) {

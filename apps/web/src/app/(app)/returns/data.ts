@@ -1,0 +1,70 @@
+import "server-only";
+import { z } from "zod";
+import { type Credit, type ReturnResult, type TaxYear, TAX_YEARS, computeReturn } from "@/lib/pk-tax";
+import type { Tone } from "@/lib/labels";
+import type { Database } from "@/lib/supabase/database.types";
+
+export type ReturnRow = Database["public"]["Tables"]["tax_returns"]["Row"];
+export type ReturnStatus = Database["public"]["Enums"]["tax_return_status"];
+
+export const RETURN_COLUMNS =
+  "id, client_id, tax_year, taxpayer_name, cnic_masked, salary_paisa, bank_profit_paisa, other_income_paisa, credits, wealth_opening_paisa, wealth_closing_paisa, personal_expenses_paisa, notes, status, submitted_by, approved_by, approved_at, client_confirmed_at, client_confirmed_note, filed_at, filed_on, iris_reference, updated_at, clients(name)";
+
+const creditSchema = z.object({
+  section: z.string().min(1).max(10),
+  label: z.string().min(1).max(80),
+  per_certificate_paisa: z.number().int().nonnegative(),
+  per_iris_paisa: z.number().int().nonnegative().nullable(),
+});
+export const creditsSchema = z.array(creditSchema).max(30);
+
+/** Reads the stored credits; anything that does not parse is left out and reported. */
+export function readCredits(value: unknown): { credits: Credit[]; unreadable: boolean } {
+  const parsed = creditsSchema.safeParse(value);
+  if (!parsed.success) return { credits: [], unreadable: true };
+  return {
+    credits: parsed.data.map((c) => ({ section: c.section, label: c.label, perCertificate: c.per_certificate_paisa, perIris: c.per_iris_paisa })),
+    unreadable: false,
+  };
+}
+
+export function isSupportedYear(year: number): year is TaxYear {
+  return (TAX_YEARS as number[]).includes(year);
+}
+
+/** Works the return out from what is stored. Null when the year's rules are not in Financey yet. */
+export function resultFor(row: Pick<ReturnRow, "tax_year" | "salary_paisa" | "bank_profit_paisa" | "other_income_paisa" | "credits">): ReturnResult | null {
+  if (!isSupportedYear(row.tax_year)) return null;
+  const { credits } = readCredits(row.credits);
+  return computeReturn({
+    taxYear: row.tax_year,
+    salary: Number(row.salary_paisa),
+    bankProfit: Number(row.bank_profit_paisa),
+    otherIncome: Number(row.other_income_paisa),
+    credits,
+  });
+}
+
+export const STATUS: Record<ReturnStatus, { label: string; tone: Tone }> = {
+  draft: { label: "Preparing", tone: "neutral" },
+  in_review: { label: "In review", tone: "info" },
+  approved: { label: "Approved", tone: "warn" },
+  filed: { label: "Filed", tone: "good" },
+};
+
+/** One plain label for where the return stands, including the taxpayer's confirmation. */
+export function stageOf(row: Pick<ReturnRow, "status" | "client_confirmed_at">): { label: string; tone: Tone } {
+  if (row.status === "approved") {
+    return row.client_confirmed_at ? { label: "Ready to file", tone: "good" } : { label: "Waiting for taxpayer", tone: "warn" };
+  }
+  return STATUS[row.status];
+}
+
+export const FILTERS = [
+  { key: "all", label: "All" },
+  { key: "draft", label: "Preparing" },
+  { key: "in_review", label: "In review" },
+  { key: "approved", label: "To file" },
+  { key: "filed", label: "Filed" },
+] as const;
+export type FilterKey = (typeof FILTERS)[number]["key"];

@@ -23,7 +23,7 @@ test("the partner's overview shows live figures from the books", async ({ page }
   await page.goto("/");
   await expect(page.getByRole("link", { name: "Open Clients" })).toBeVisible();
   await expect(page.getByText("Revenue Overview")).toBeVisible();
-  await expect(page.getByText(/Total revenue, October 2026 \(approved entries\)/)).toBeVisible();
+  await expect(page.getByText(/Total revenue, [A-Z][a-z]+ \d{4} \(approved entries\)/)).toBeVisible();
   await expect(page.getByText("Collection Rate")).toBeVisible();
   for (const agent of ["Document Intelligence", "Bookkeeping", "Bank Reconciliation", "Audit Evidence"]) {
     await expect(page.getByRole("row", { name: new RegExp(agent) })).toBeVisible();

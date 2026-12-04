@@ -523,6 +523,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"tax_returns": {
+                  Row: {
+                    "approved_at": string | null,"approved_by": string | null,"bank_profit_paisa": number,"client_confirmed_at": string | null,"client_confirmed_by": string | null,"client_confirmed_note": string | null,"client_id": string,"cnic_masked": string,"created_at": string,"created_by": string | null,"credits": NonNullable<Json>,"deleted_at": string | null,"filed_at": string | null,"filed_by": string | null,"filed_on": string | null,"id": string,"iris_reference": string | null,"notes": string | null,"other_income_paisa": number,"personal_expenses_paisa": number | null,"revision_of": string | null,"salary_paisa": number,"status": Database["public"]['Enums']["tax_return_status"],"submitted_by": string | null,"tax_year": number,"taxpayer_name": string,"updated_at": string,"wealth_closing_paisa": number | null,"wealth_opening_paisa": number | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "approved_at"?: string | null,"approved_by"?: string | null,"bank_profit_paisa"?: number,"client_confirmed_at"?: string | null,"client_confirmed_by"?: string | null,"client_confirmed_note"?: string | null,"client_id": string,"cnic_masked": string,"created_at"?: string,"created_by"?: string | null,"credits"?: NonNullable<Json>,"deleted_at"?: string | null,"filed_at"?: string | null,"filed_by"?: string | null,"filed_on"?: string | null,"id"?: string,"iris_reference"?: string | null,"notes"?: string | null,"other_income_paisa"?: number,"personal_expenses_paisa"?: number | null,"revision_of"?: string | null,"salary_paisa"?: number,"status"?: Database["public"]['Enums']["tax_return_status"],"submitted_by"?: string | null,"tax_year": number,"taxpayer_name": string,"updated_at"?: string,"wealth_closing_paisa"?: number | null,"wealth_opening_paisa"?: number | null
+                  }
+                  Update: {
+                    "approved_at"?: string | null,"approved_by"?: string | null,"bank_profit_paisa"?: number,"client_confirmed_at"?: string | null,"client_confirmed_by"?: string | null,"client_confirmed_note"?: string | null,"client_id"?: string,"cnic_masked"?: string,"created_at"?: string,"created_by"?: string | null,"credits"?: NonNullable<Json>,"deleted_at"?: string | null,"filed_at"?: string | null,"filed_by"?: string | null,"filed_on"?: string | null,"id"?: string,"iris_reference"?: string | null,"notes"?: string | null,"other_income_paisa"?: number,"personal_expenses_paisa"?: number | null,"revision_of"?: string | null,"salary_paisa"?: number,"status"?: Database["public"]['Enums']["tax_return_status"],"submitted_by"?: string | null,"tax_year"?: number,"taxpayer_name"?: string,"updated_at"?: string,"wealth_closing_paisa"?: number | null,"wealth_opening_paisa"?: number | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "tax_returns_client_id_fkey"
+      columns: ["client_id"]
+isOneToOne: false
+      referencedRelation: "clients"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "tax_returns_revision_of_fkey"
+      columns: ["revision_of"]
+isOneToOne: false
+      referencedRelation: "tax_returns"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"tax_rules": {
                   Row: {
                     "applies_to_account_codes": (string)[],"approved_at": string | null,"approved_by": string | null,"client_id": string | null,"code": string,"created_at": string,"created_by": string | null,"effective_from": string,"effective_to": string | null,"id": string,"name": string,"rate_basis_points": number | null,"source_note": string,"status": Database["public"]['Enums']["rule_status"],"tax_kind": string,"updated_at": string
@@ -633,6 +659,44 @@ isOneToOne: false
         isOneToOne: false
         isSetofReturn: true
       } },
+"confirm_tax_return":
+{ Args: { "p_note"?: string,"p_return_id": string }; Returns: {
+              "approved_at": string | null,
+"approved_by": string | null,
+"bank_profit_paisa": number,
+"client_confirmed_at": string | null,
+"client_confirmed_by": string | null,
+"client_confirmed_note": string | null,
+"client_id": string,
+"cnic_masked": string,
+"created_at": string,
+"created_by": string | null,
+"credits": NonNullable<Json>,
+"deleted_at": string | null,
+"filed_at": string | null,
+"filed_by": string | null,
+"filed_on": string | null,
+"id": string,
+"iris_reference": string | null,
+"notes": string | null,
+"other_income_paisa": number,
+"personal_expenses_paisa": number | null,
+"revision_of": string | null,
+"salary_paisa": number,
+"status": Database["public"]['Enums']["tax_return_status"],
+"submitted_by": string | null,
+"tax_year": number,
+"taxpayer_name": string,
+"updated_at": string,
+"wealth_closing_paisa": number | null,
+"wealth_opening_paisa": number | null
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "tax_returns"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "dashboard_overview":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
@@ -659,11 +723,52 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"discard_tax_return":
+{ Args: { "p_return_id": string }; Returns: undefined
+                           },
 "ledger_monthly":
 { Args: { "p_client_id"?: string,"p_from"?: string,"p_to"?: string }; Returns: {
               "account_code": string,"account_id": string,"account_name": string,"account_type": Database["public"]['Enums']["account_type"],"client_id": string,"credit_paisa": number,"debit_paisa": number,"month": string
             }[]
                            },
+"mark_return_filed":
+{ Args: { "p_filed_on": string,"p_reference": string,"p_return_id": string }; Returns: {
+              "approved_at": string | null,
+"approved_by": string | null,
+"bank_profit_paisa": number,
+"client_confirmed_at": string | null,
+"client_confirmed_by": string | null,
+"client_confirmed_note": string | null,
+"client_id": string,
+"cnic_masked": string,
+"created_at": string,
+"created_by": string | null,
+"credits": NonNullable<Json>,
+"deleted_at": string | null,
+"filed_at": string | null,
+"filed_by": string | null,
+"filed_on": string | null,
+"id": string,
+"iris_reference": string | null,
+"notes": string | null,
+"other_income_paisa": number,
+"personal_expenses_paisa": number | null,
+"revision_of": string | null,
+"salary_paisa": number,
+"status": Database["public"]['Enums']["tax_return_status"],
+"submitted_by": string | null,
+"tax_year": number,
+"taxpayer_name": string,
+"updated_at": string,
+"wealth_closing_paisa": number | null,
+"wealth_opening_paisa": number | null
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "tax_returns"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "period_close_blockers":
 { Args: { "p_period_id": string }; Returns: {
               "code": string,"item_count": number,"label": string
@@ -741,10 +846,48 @@ isOneToOne: false
         to: "reporting_periods"
         isOneToOne: true
         isSetofReturn: false
+      } },
+"set_return_status":
+{ Args: { "p_note"?: string,"p_return_id": string,"p_status": Database["public"]['Enums']["tax_return_status"] }; Returns: {
+              "approved_at": string | null,
+"approved_by": string | null,
+"bank_profit_paisa": number,
+"client_confirmed_at": string | null,
+"client_confirmed_by": string | null,
+"client_confirmed_note": string | null,
+"client_id": string,
+"cnic_masked": string,
+"created_at": string,
+"created_by": string | null,
+"credits": NonNullable<Json>,
+"deleted_at": string | null,
+"filed_at": string | null,
+"filed_by": string | null,
+"filed_on": string | null,
+"id": string,
+"iris_reference": string | null,
+"notes": string | null,
+"other_income_paisa": number,
+"personal_expenses_paisa": number | null,
+"revision_of": string | null,
+"salary_paisa": number,
+"status": Database["public"]['Enums']["tax_return_status"],
+"submitted_by": string | null,
+"tax_year": number,
+"taxpayer_name": string,
+"updated_at": string,
+"wealth_closing_paisa": number | null,
+"wealth_opening_paisa": number | null
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "tax_returns"
+        isOneToOne: true
+        isSetofReturn: false
       } }
           }
           Enums: {
-            "account_type": "asset"|"liability"|"equity"|"income"|"expense","actor_kind": "user"|"agent"|"system","agent_kind": "document_intelligence"|"bookkeeping"|"bank_reconciliation"|"payables_receivables"|"financial_reporting"|"cfo_intelligence"|"tax_preparation"|"audit_evidence"|"orchestrator","ai_provider": "claude"|"sandbox","approval_status": "pending"|"approved"|"rejected","bank_txn_status": "unmatched"|"matched"|"exception"|"ignored","client_member_role": "accountant"|"reviewer"|"client_viewer","client_status": "onboarding"|"active"|"paused"|"archived","document_status": "uploaded"|"processing"|"extracted"|"needs_review"|"approved"|"rejected"|"failed","document_type": "invoice"|"bill"|"receipt"|"bank_statement"|"other"|"unknown","draft_status": "draft"|"approved"|"discarded","event_level": "info"|"warning"|"error","firm_role": "admin"|"staff"|"external","invoice_kind": "receivable"|"payable","invoice_status": "open"|"partially_paid"|"paid"|"void","journal_status": "draft"|"posted"|"rejected"|"reversed","match_status": "proposed"|"confirmed"|"rejected","period_status": "open"|"in_review"|"closed","risk_level": "low"|"medium"|"high","rule_status": "draft"|"approved"|"retired","service_plan": "bookkeeping"|"bookkeeping_tax"|"full_finance","task_status": "queued"|"running"|"awaiting_review"|"succeeded"|"failed"|"cancelled"
+            "account_type": "asset"|"liability"|"equity"|"income"|"expense","actor_kind": "user"|"agent"|"system","agent_kind": "document_intelligence"|"bookkeeping"|"bank_reconciliation"|"payables_receivables"|"financial_reporting"|"cfo_intelligence"|"tax_preparation"|"audit_evidence"|"orchestrator","ai_provider": "claude"|"sandbox","approval_status": "pending"|"approved"|"rejected","bank_txn_status": "unmatched"|"matched"|"exception"|"ignored","client_member_role": "accountant"|"reviewer"|"client_viewer","client_status": "onboarding"|"active"|"paused"|"archived","document_status": "uploaded"|"processing"|"extracted"|"needs_review"|"approved"|"rejected"|"failed","document_type": "invoice"|"bill"|"receipt"|"bank_statement"|"other"|"unknown","draft_status": "draft"|"approved"|"discarded","event_level": "info"|"warning"|"error","firm_role": "admin"|"staff"|"external","invoice_kind": "receivable"|"payable","invoice_status": "open"|"partially_paid"|"paid"|"void","journal_status": "draft"|"posted"|"rejected"|"reversed","match_status": "proposed"|"confirmed"|"rejected","period_status": "open"|"in_review"|"closed","risk_level": "low"|"medium"|"high","rule_status": "draft"|"approved"|"retired","service_plan": "bookkeeping"|"bookkeeping_tax"|"full_finance","task_status": "queued"|"running"|"awaiting_review"|"succeeded"|"failed"|"cancelled","tax_return_status": "draft"|"in_review"|"approved"|"filed"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -860,7 +1003,7 @@ export type CompositeTypes<
 export const Constants = {
   "public": {
           Enums: {
-            "account_type": ["asset", "liability", "equity", "income", "expense"],"actor_kind": ["user", "agent", "system"],"agent_kind": ["document_intelligence", "bookkeeping", "bank_reconciliation", "payables_receivables", "financial_reporting", "cfo_intelligence", "tax_preparation", "audit_evidence", "orchestrator"],"ai_provider": ["claude", "sandbox"],"approval_status": ["pending", "approved", "rejected"],"bank_txn_status": ["unmatched", "matched", "exception", "ignored"],"client_member_role": ["accountant", "reviewer", "client_viewer"],"client_status": ["onboarding", "active", "paused", "archived"],"document_status": ["uploaded", "processing", "extracted", "needs_review", "approved", "rejected", "failed"],"document_type": ["invoice", "bill", "receipt", "bank_statement", "other", "unknown"],"draft_status": ["draft", "approved", "discarded"],"event_level": ["info", "warning", "error"],"firm_role": ["admin", "staff", "external"],"invoice_kind": ["receivable", "payable"],"invoice_status": ["open", "partially_paid", "paid", "void"],"journal_status": ["draft", "posted", "rejected", "reversed"],"match_status": ["proposed", "confirmed", "rejected"],"period_status": ["open", "in_review", "closed"],"risk_level": ["low", "medium", "high"],"rule_status": ["draft", "approved", "retired"],"service_plan": ["bookkeeping", "bookkeeping_tax", "full_finance"],"task_status": ["queued", "running", "awaiting_review", "succeeded", "failed", "cancelled"]
+            "account_type": ["asset", "liability", "equity", "income", "expense"],"actor_kind": ["user", "agent", "system"],"agent_kind": ["document_intelligence", "bookkeeping", "bank_reconciliation", "payables_receivables", "financial_reporting", "cfo_intelligence", "tax_preparation", "audit_evidence", "orchestrator"],"ai_provider": ["claude", "sandbox"],"approval_status": ["pending", "approved", "rejected"],"bank_txn_status": ["unmatched", "matched", "exception", "ignored"],"client_member_role": ["accountant", "reviewer", "client_viewer"],"client_status": ["onboarding", "active", "paused", "archived"],"document_status": ["uploaded", "processing", "extracted", "needs_review", "approved", "rejected", "failed"],"document_type": ["invoice", "bill", "receipt", "bank_statement", "other", "unknown"],"draft_status": ["draft", "approved", "discarded"],"event_level": ["info", "warning", "error"],"firm_role": ["admin", "staff", "external"],"invoice_kind": ["receivable", "payable"],"invoice_status": ["open", "partially_paid", "paid", "void"],"journal_status": ["draft", "posted", "rejected", "reversed"],"match_status": ["proposed", "confirmed", "rejected"],"period_status": ["open", "in_review", "closed"],"risk_level": ["low", "medium", "high"],"rule_status": ["draft", "approved", "retired"],"service_plan": ["bookkeeping", "bookkeeping_tax", "full_finance"],"task_status": ["queued", "running", "awaiting_review", "succeeded", "failed", "cancelled"],"tax_return_status": ["draft", "in_review", "approved", "filed"]
           }
         }
 } as const
