@@ -188,6 +188,7 @@ products. Whatever the AI reads is still checked by the rules and approved by a 
 | Bank Reconciliation | Bank lines and the matches proposed for them |
 | Accounts Payable / Receivable | Open bills and invoices by age; reminder drafts |
 | Financial Reports | P&L, balance sheet, cash flow for a month |
+| Budget vs Actual | Each income and expense account against its budget, for a month or the tax year to date; set the budget in whole rupees. Firm staff only |
 | CFO Intelligence | Ask a question in plain words; the answer lists its sources |
 | Tax Preparation | Sales tax and withholding workpapers from CA-approved rates; deadlines |
 | Audit Evidence | Which entries have their document and approval; what is missing |

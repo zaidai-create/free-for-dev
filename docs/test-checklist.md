@@ -104,15 +104,17 @@ Tick each line. If what you see differs from "Expect", note the step number.
 | G7 | As the accountant, Compliance Calendar → Indus → Add to calendar (3 months) | Sales tax Annex-C, payment and return for each month, with "Source: FBR…"; a second click says they are already there |
 | G8 | Mark one done with a note, then open the Done tab | Shows the note and when it was done; Open again moves it back |
 | G9 | As the client user, open Compliance Calendar | Own dates only; no Mark done and no forms |
+| G10 | As the accountant, Budget vs Actual → Indus → October 2026 → Set the budget: Sales 4,000,000, Rent 150,000 → Save | Report: Sales +Rs 385,550 Better; Rent +Rs 25,750 Worse; Net profit row |
+| G11 | Type 150000.50 as an amount | "…is not an amount in whole rupees." |
 
 ## For a developer
 
 Automated checks, from the repository root:
 
 ```
-pnpm db:test                         # 181 database checks: tax returns, papers, every taxpayer, AI key, ledger, calendar
-cd apps/web && npx vitest run        # 93 unit checks: tax maths for every taxpayer, ledger maths, due dates
+pnpm db:test                         # 194 database checks: tax returns, papers, every taxpayer, AI key, ledger, calendar, budgets
+cd apps/web && npx vitest run        # 99 unit checks: tax maths for every taxpayer, ledger maths, due dates, budgets
 cd apps/api && uv run pytest -q      # 69 agent checks, including the Gemini/Groq/OpenRouter providers
 SEED_PASSWORD=... SUPABASE_URL=... SUPABASE_SECRET_KEY=... SUPABASE_PUBLISHABLE_KEY=... \
-  npx playwright test --trace off    # 36 browser checks against a seeded local database
+  npx playwright test --trace off    # 39 browser checks against a seeded local database
 ```

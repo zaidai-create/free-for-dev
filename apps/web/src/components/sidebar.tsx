@@ -3,7 +3,7 @@
 import {
   ArrowDownLeft, ArrowUpRight, BookOpen, BookText, Bot, Building2, CalendarClock, ChartColumn, ChartLine, ChevronRight,
   ClipboardCheck, FileCheck2, FileText, ListTodo, Wallet, FolderSearch, History, Landmark, LayoutDashboard, LogOut, Menu, Scale,
-  Settings, X, type LucideIcon,
+  Settings, Target, X, type LucideIcon,
 } from "lucide-react";
 import { motion } from "motion/react";
 import Link from "next/link";
@@ -13,7 +13,7 @@ import { NAV, type NavIcon } from "@/lib/nav";
 
 const ICONS: Record<NavIcon, LucideIcon> = {
   today: ListTodo, forecast: Wallet, overview: LayoutDashboard, clients: Building2, agents: Bot, documents: FileText, books: BookOpen, ledger: BookText,
-  bank: Landmark, payable: ArrowUpRight, receivable: ArrowDownLeft, reports: ChartColumn,
+  bank: Landmark, payable: ArrowUpRight, receivable: ArrowDownLeft, reports: ChartColumn, budget: Target,
   cfo: ChartLine, tax: Scale, returns: FileCheck2, calendar: CalendarClock, audit: FolderSearch, approvals: ClipboardCheck, activity: History,
   settings: Settings,
 };

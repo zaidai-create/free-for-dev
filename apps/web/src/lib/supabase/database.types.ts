@@ -237,6 +237,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"budgets": {
+                  Row: {
+                    "account_id": string,"amount_paisa": number,"client_id": string,"created_at": string,"created_by": string | null,"id": string,"month": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "account_id": string,"amount_paisa": number,"client_id": string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"month": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "account_id"?: string,"amount_paisa"?: number,"client_id"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"month"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "budgets_account_id_fkey"
+      columns: ["account_id"]
+isOneToOne: false
+      referencedRelation: "accounts"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "budgets_client_id_fkey"
+      columns: ["client_id"]
+isOneToOne: false
+      referencedRelation: "clients"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"client_members": {
                   Row: {
                     "client_id": string,"created_at": string,"created_by": string | null,"role": Database["public"]['Enums']["client_member_role"],"updated_at": string,"user_id": string
@@ -884,6 +910,9 @@ isOneToOne: false
       } },
 "set_ai_settings":
 { Args: { "p_key": string,"p_model": string,"p_provider": string }; Returns: undefined
+                           },
+"set_budget":
+{ Args: { "p_client_id": string,"p_lines": Json,"p_month": string,"p_months": number }; Returns: number
                            },
 "set_compliance_deadline_done":
 { Args: { "p_done": boolean,"p_id": string,"p_note"?: string }; Returns: {

@@ -1,5 +1,22 @@
 # Changelog
 
+## Budget vs actual (05/12/2026)
+
+- **Budget vs Actual** (Insights): for each income and expense account, the budget, the posted
+  actual, the difference, and whether it is better or worse than planned. More income is better;
+  more spending is worse. Totals for income and expenses, and net profit. Shown for one month or
+  for the tax year to date (from July).
+- **Set the budget** for a month, in whole rupees. It can apply to that month only, to every month
+  until June, or to 12 months. A blank box leaves an account as it is; 0 removes its budget.
+- Firm staff only, like the ledger it is compared with; client users are pointed to their
+  accountants.
+- Migration `20261209090000_budgets.sql`:
+  - a `budgets` table (one row per client, account and month; paisa; not negative);
+  - `set_budget`, which accepts only the client's own income and expense accounts and only from
+    the client's staff;
+  - an audit trigger, and no direct write policies.
+- Tests: 13 pgTAP checks (`011_budgets`), 6 unit checks (`lib/budget.ts`) and 3 browser checks.
+
 ## Compliance calendar (05/12/2026)
 
 - **Compliance Calendar** (Insights → Compliance Calendar): every client's due dates by month,

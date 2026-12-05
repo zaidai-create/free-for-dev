@@ -72,7 +72,7 @@ hosting environment, never in the repo.
 
 **Database updates still to run on the hosted project.** Run
 `supabase/migrations/20261206090000_every_taxpayer.sql`, then `20261206100000_ai_settings.sql`, then
-`20261207090000_ledger_integrity.sql`, then `20261208090000_compliance_calendar.sql`, in the SQL Editor. Until then the live app works as before: individuals' salary and bank-profit
+`20261207090000_ledger_integrity.sql`, then `20261208090000_compliance_calendar.sql`, then `20261209090000_budgets.sql`, in the SQL Editor. Until then the live app works as before: individuals' salary and bank-profit
 returns only, and screens say what needs the update.
 
 **Agent service (not hosted yet).** `apps/api` runs as a web service:
