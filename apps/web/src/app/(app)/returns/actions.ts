@@ -4,8 +4,17 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { rupeesToPaisa, todayInPakistan } from "@/lib/format";
-import { CREDIT_SECTIONS, TAX_YEARS, TAXPAYER_KINDS, type TaxpayerKind, headsSchema, maskCnic } from "@/lib/pk-tax";
+import { CREDIT_SECTIONS, type IncomeHeads, TAX_YEARS, TAXPAYER_KINDS, type TaxpayerKind, headsSchema, maskCnic } from "@/lib/pk-tax";
 import { getSupabase } from "@/lib/supabase/server";
+import { isMissingColumn } from "./data";
+
+const EVERY_TAXPAYER_UPDATE =
+  "Firms, companies and income other than salary and bank profit need a database update first: a partner runs supabase/migrations/20261206090000_every_taxpayer.sql once in the Supabase SQL Editor.";
+
+/** True when any head other than salary and bank profit has an amount or a capital gain. */
+function hasOtherHeads(heads: IncomeHeads): boolean {
+  return heads.capitalGains.length > 0 || Object.entries(heads).some(([key, value]) => key !== "minimumTaxPercent" && typeof value === "number" && value > 0);
+}
 
 export type ActionState = { error: string | null; done?: string };
 
@@ -49,10 +58,13 @@ export async function createReturn(_previous: ActionState, formData: FormData): 
   const supabase = await getSupabase();
   const { data, error } = await supabase
     .from("tax_returns")
-    .insert({ client_id: parsed.data.client_id, tax_year: parsed.data.tax_year, taxpayer_name: parsed.data.taxpayer_name, taxpayer_kind: kind, ...registration })
+    // An individual's return leaves the kind to the database default, so it can still be started
+    // on a database where the every-taxpayer migration has not been run yet.
+    .insert({ client_id: parsed.data.client_id, tax_year: parsed.data.tax_year, taxpayer_name: parsed.data.taxpayer_name, ...(kind === "individual" ? {} : { taxpayer_kind: kind }), ...registration })
     .select("id")
     .single();
   if (error?.code === "42501") return { error: "You are not on this client's team, so you cannot add returns for it." };
+  if (isMissingColumn(error)) return { error: EVERY_TAXPAYER_UPDATE };
   if (error || !data) return { error: "The return could not be started. Try again." };
   revalidatePath("/returns");
   redirect(`/returns/${data.id}`);
@@ -156,13 +168,10 @@ export async function saveFigures(_previous: ActionState, formData: FormData): P
   const f = parsed.data;
 
   const supabase = await getSupabase();
-  const { data, error } = await supabase
-    .from("tax_returns")
-    .update({
+  const base = {
       salary_paisa: f.salary ?? 0,
       bank_profit_paisa: f.bank_profit ?? 0,
       other_income_paisa: f.other_income ?? 0,
-      income_heads: heads.data,
       wealth_opening_paisa: f.wealth_opening,
       wealth_closing_paisa: f.wealth_closing,
       personal_expenses_paisa: f.personal_expenses,
@@ -173,10 +182,14 @@ export async function saveFigures(_previous: ActionState, formData: FormData): P
         per_certificate_paisa: c.certificate ?? 0,
         per_iris_paisa: c.iris,
       })),
-    })
-    .eq("id", f.id)
-    .select("id");
-  if (error) return { error: "The figures did not save. Try again." };
+  };
+  let { data, error } = await supabase.from("tax_returns").update({ ...base, income_heads: heads.data }).eq("id", f.id).select("id");
+  if (isMissingColumn(error)) {
+    // The database has no income_heads yet: save the rest if no other head was filled in.
+    if (hasOtherHeads(heads.data)) return { error: EVERY_TAXPAYER_UPDATE };
+    ({ data, error } = await supabase.from("tax_returns").update(base).eq("id", f.id).select("id"));
+  }
+  if (error || !data) return { error: "The figures did not save. Try again." };
   if (data.length === 0) return { error: "This return is no longer a draft, so its figures are locked." };
   revalidatePath(`/returns/${f.id}`);
   revalidatePath("/returns");

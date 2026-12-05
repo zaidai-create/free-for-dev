@@ -1,7 +1,7 @@
 import { AlertTriangle, Bot, Check, ChevronLeft, CircleAlert, Download, FileText, Info, KeyRound, Lock, Scale } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { Badge, buttonClass } from "@/components/ui";
 import { formatDate, formatDateTime, formatPaisa, todayInPakistan } from "@/lib/format";
 import { PAPER_KINDS, type PaperKind, proposeFigures } from "@/lib/fbr-papers";
@@ -9,7 +9,7 @@ import { IRIS_FORM, RULES, incomeLines, taxpayerMessage, wealthCheck } from "@/l
 import { getViewer } from "@/lib/session";
 import { getSupabase } from "@/lib/supabase/server";
 import { CopyValue, FiguresForm, ReturnActions, WhatsAppSummary } from "../controls";
-import { RETURN_COLUMNS, isSupportedYear, kindLabel, paperFromRow, readCredits, readFound, readHeads, registrationOf, resultFor, stageOf } from "../data";
+import { RETURN_COLUMNS, RETURN_COLUMNS_BEFORE_EVERY_TAXPAYER, asIndividualReturn, isMissingColumn, isSupportedYear, kindLabel, paperFromRow, readCredits, readFound, readHeads, registrationOf, resultFor, stageOf } from "../data";
 import { AddPapers, RemovePaper, UseFigures } from "../papers";
 
 export const metadata: Metadata = { title: "Tax return" };
@@ -22,9 +22,12 @@ export default async function ReturnPage({ params }: { params: Promise<{ id: str
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const viewer = await getViewer();
   const supabase = await getSupabase();
-  const { data: r, error: loadError } = await supabase.from("tax_returns").select(RETURN_COLUMNS).eq("id", id).is("deleted_at", null).maybeSingle();
-  // 42703: the every-taxpayer columns are not in this database yet.
-  if (loadError?.code === "42703") redirect("/returns");
+  const full = await supabase.from("tax_returns").select(RETURN_COLUMNS).eq("id", id).is("deleted_at", null).maybeSingle();
+  let r = full.data;
+  if (isMissingColumn(full.error)) {
+    const before = await supabase.from("tax_returns").select(RETURN_COLUMNS_BEFORE_EVERY_TAXPAYER).eq("id", id).is("deleted_at", null).maybeSingle();
+    r = before.data ? asIndividualReturn(before.data) : null;
+  }
   if (!r) notFound();
 
   let role: string | null = null;

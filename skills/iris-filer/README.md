@@ -1,6 +1,6 @@
 # IRIS Filer (Claude skill)
 
-Fills an approved, taxpayer-confirmed Financey return into FBR's IRIS in the CA's own Chrome, and stops
+Fills an approved, taxpayer-confirmed Financey return (an individual, a firm or a company) into FBR's IRIS in the CA's own Chrome, and stops
 before Submit, the PIN/OTP and any payment.
 
 ## Install once

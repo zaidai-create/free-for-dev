@@ -79,15 +79,19 @@ the worst case does, an amber one.
 
 ## Tax Returns (Insights → Tax Returns)
 
-Personal income tax returns for salaried people: worked out, checked against FBR's record, approved,
-confirmed by the taxpayer, then filed by you in IRIS.
+Income tax returns for every kind of taxpayer: worked out, checked against FBR's record, approved,
+confirmed by the taxpayer, then filed by you in IRIS. **Who is filing** decides the form:
+
+- an **individual** (salaried, business, landlord, pensioner, investor, freelancer or exporter): CNIC;
+- a **firm or AOP**: NTN;
+- a **company**: NTN.
 
 **What you need from the taxpayer:** CNIC, the employer's salary certificate, the bank's profit and
 tax certificate, and the tax shown in IRIS for the year. For the wealth statement: net assets at the
 start and end of the year and personal expenses.
 
-1. **New return.** Pick the client, type the name, CNIC and tax year. Financey keeps only
-   `12345-•••••••-1`.
+1. **New return.** Pick the client and **Who is filing**, type the name, the CNIC (individuals) or
+   NTN (firms and companies), and the tax year. Financey keeps only `12345-•••••••-1` of a CNIC.
 2. **Papers (one drop, one click).** The **Taxpayer's papers** card lists what to collect, and ticks
    each one off as it arrives: CNIC, salary certificate, bank profit certificates, tax certificates
    (electricity, phone, vehicle, property), last year's wealth statement, bank statements, and the
@@ -103,8 +107,19 @@ start and end of the year and personal expenses.
    every step of the working.
    - If the certificate shows more tax than IRIS, Financey claims the IRIS amount and tells you to ask
      the employer or bank to file the rest. Claiming more than FBR holds brings a notice.
-   - Any other income (rent, business, abroad) or more than Rs 5 million of bank profit: Financey stops
-     and says a CA must prepare it by hand.
+   - Open the heads that apply, each under its own rule:
+     - **Business**: taxable profit and turnover, with the minimum tax rate for the sector.
+     - **Rent**: gross rent and allowed expenses.
+     - **Pension and other income**.
+     - **Savings and shares**: dividends and profit on debt.
+     - **Capital gains**: shares, plot, house or flat, with the dates bought and sold.
+     - **Exports and abroad**: PSEB IT or services exports, foreign income and tax paid there.
+     - **Zakat, donations and pension fund**.
+   - Companies add the kind (small, banking, other). Firms of professionals are marked as such.
+   - Income with no rule here, or more than Rs 5 million of bank profit: Financey stops and says a CA
+     must prepare it by hand.
+   - **For the reviewer to check** lists points the rules leave to a person, for example alternative
+     corporate tax (s.113C), which is not worked out.
    - **Wealth check** shows whether start + income − tax − expenses equals the end. IRIS will not take
      the wealth statement until this is nil.
 4. **Send for review.** Figures lock.
@@ -126,11 +141,37 @@ start and end of the year and personal expenses.
 8. **Mark as filed** with the reference IRIS shows. The return is then final; a correction is a new
    return.
 
-Rates in Financey: tax year 2026 (July 2025 to June 2026), salaried slabs from 0% up to 35%, 9%
-surcharge above Rs 1 crore, 20% on bank profit (section 7B). Tax year 2027 will be added once a CA has
-checked the Finance Act 2026 rates.
+Rates in Financey: tax year 2026 (July 2025 to June 2026), from the Finance Act 2025 as summarised by
+KPMG and RACO:
+
+- **Individuals.** Salaried slabs 0% to 35%; business slabs 0% to 45%. Professional firms are capped
+  at 40%.
+- **Surcharge.** 9% for salaried individuals, 10% for others, above Rs 1 crore.
+- **Companies.** 29%; small companies 20%; banks 39%.
+- **Super tax.** 1% to 10% above Rs 150 million.
+- **Minimum tax.** On turnover.
+- **Separate rates** for bank profit, dividends, capital gains, pension and exports.
+
+Tax year 2027 will be added once a CA has checked the Finance Act 2026 rates. What else a firm does,
+and what comes next: [ca-firm-automation-research.md](ca-firm-automation-research.md).
 
 Why Financey does not ask for the taxpayer's IRIS password: see [security.md](security.md).
+
+## AI for the agents (Settings)
+
+Without a key the agents run in **Sandbox**: fixed rules that read only digital files and say so on
+every result. A partner can switch them to a real AI model:
+
+1. Get a key. **Google Gemini** has a free tier: sign in at aistudio.google.com/apikey and press
+   **Create API key**. **Groq** (console.groq.com/keys) and **OpenRouter** (openrouter.ai/keys) work
+   too.
+2. In Financey open **Settings → AI for the agents**, choose the provider, paste the key and press
+   **Check and save**. Financey asks the provider whether the key works before saving it.
+3. The key is kept encrypted in the database vault. Nobody can read it back; only the agent worker
+   uses it. The screen shows only its last four characters.
+
+Use a free key with demo data only: free tiers can use what is sent to improve the provider's
+products. Whatever the AI reads is still checked by the rules and approved by a person.
 
 ## The other screens
 
@@ -161,11 +202,17 @@ Why Financey does not ask for the taxpayer's IRIS password: see [security.md](se
 ## Known limits today
 
 - The papers reader reads text PDFs by their labels (salary, bank profit, withholding, wealth
-  statement). Scans and photos need their figures typed. Rent, business and freelance papers are out
-  of scope.
+  statement). Scans and photos need their figures typed. Business, rent and company figures are typed
+  from the accounts.
+- Not covered by the tax rules, so sent to a CA:
+  - alternative corporate tax (s.113C), which is flagged but not worked out;
+  - fixed-tax regimes such as builders and developers;
+  - non-residents, NPOs and trusts;
+  - agricultural income, which the provinces tax.
 - The IRIS Filer skill follows FBR's IRIS help and 2026 filing guides; it has not yet been run on a
   live IRIS account. If a screen differs, Claude follows the screen and tells you.
-- The agents run in **Sandbox mode** (fixed rules, no AI) until an Anthropic API key is added.
-- The agent worker is not hosted yet, so a new upload on the live app waits in the queue.
+- The agents run in **Sandbox mode** (fixed rules, no AI) until a partner adds an AI key in Settings.
+- On the live app, uploads are read only once the agent service is hosted with its database key (see
+  README, "Hosted backend").
 - Reminders are drafted, not sent. There is no QuickBooks or Xero connection yet.
 - A forgotten password is reset by a partner; there is no self-service reset.

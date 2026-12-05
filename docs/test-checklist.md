@@ -78,6 +78,10 @@ Tick each line. If what you see differs from "Expect", note the step number.
 | R10 | Use these 6 figures | Salary 2,500,000, bank profit 100,000, net assets 2,000,000; 149/151/235 lines; IRIS column empty; papers "Used" |
 | R11 | After approval and the taxpayer's confirmation, as the reviewer: Download fill plan | A JSON file with the masked CNIC only; `python3 skills/iris-filer/scripts/check_plan.py <file>` prints the fill list |
 | R12 | As the client user, open `<return address>/iris-plan` | Refused (403) |
+| R13 | New return, Who is filing: Company, NTN `1234567-8`; business profit 50,000,000, turnover 2,000,000,000, minimum tax 1.25%; 153 certificate 5,000,000; Save | Minimum tax Rs 25,000,000 applies; Rs 20,000,000 to pay; "For the reviewer to check" mentions s.113C |
+| R14 | New return for a person: salary 2,000,000, rent 600,000, dividends (15%) 100,000, a share sale bought 01/08/2024 sold 01/03/2026 with gain 500,000; Save | Salaried slab tax Rs 208,000; dividends and the gain taxed separately; figures still there after reload |
+| R15 | As the partner: Settings → AI for the agents; paste `abc`; Check and save | "Paste the whole API key." Nothing saved |
+| R16 | As the accountant: Settings | Shows the provider in use; "A partner sets or changes the key." No form |
 
 ## F. Data isolation
 
@@ -99,8 +103,9 @@ Tick each line. If what you see differs from "Expect", note the step number.
 Automated checks, from the repository root:
 
 ```
-pnpm db:test                         # 130 database checks, including tax returns and their papers
-cd apps/web && npx vitest run        # 48 unit checks, including the tax maths and the papers reader
+pnpm db:test                         # 154 database checks: tax returns, papers, every taxpayer, AI key
+cd apps/web && npx vitest run        # 78 unit checks, including the tax maths for every taxpayer
+cd apps/api && uv run pytest -q      # 69 agent checks, including the Gemini/Groq/OpenRouter providers
 SEED_PASSWORD=... SUPABASE_URL=... SUPABASE_SECRET_KEY=... SUPABASE_PUBLISHABLE_KEY=... \
-  npx playwright test --trace off    # 25 browser checks against a seeded local database
+  npx playwright test --trace off    # 28 browser checks against a seeded local database
 ```

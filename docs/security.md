@@ -12,14 +12,15 @@ anyone checking Financey before signing up.
 | The taxpayer's IRIS login | The IRIS Filer skill works in the CA's own Chrome after the CA has signed in. It never types a user name, password, OTP or PIN. |
 | Bank or card details | Tax is paid through the bank, against a payment slip made in IRIS. |
 | API keys in the code | Keys are set as server settings on the host, never in the repository. |
+| The AI provider's key in a table or the browser | A partner pastes it once in Settings. It is checked with the provider, then kept encrypted in Supabase Vault. The table holds only the vault entry's id and the last four characters. Only the agent worker can read it back. The audit log records that it changed, never the key. |
 
 ## Who can see what
 
 - Each client's data is walled off **inside the database** (row-level security), not just hidden on
   screen. A person not on a client's team gets "not found", even with the exact address.
 - Client users see only their own company, and cannot change figures.
-- Tested automatically on every change: 130 database checks, including a client user of one company
-  trying to read or confirm another's tax return.
+- Tested automatically on every change: 154 database checks, including a client user of one company
+  trying to read or confirm another's tax return, and staff trying to read or set the AI key.
 
 Tip: add each individual taxpayer as **their own client**. Everyone on a client's team can see its
 returns, so a director's personal return filed under the company would be visible to the company's
@@ -72,6 +73,19 @@ of a tax return, and how the taxpayer confirmed. The log cannot be edited or del
   e-mail exists.
 - Dependencies are checked with `pnpm audit`; there were no known vulnerabilities on 04/12/2026
   after moving to Next.js 16.4.5.
+
+## The AI provider and the agent service
+
+- **Who can set the key.** Only a partner can set or remove the AI key. Staff see which provider
+  and model are used; client users see nothing about it.
+- **Free tiers and client data.** Free AI tiers (for example Gemini's) can use what is sent to
+  improve the provider's products. Use a free key with demo data only. For real client papers, use
+  a paid key under terms that keep data private.
+- **What the AI's output may do.** It is never trusted on its own. Amounts must parse, totals must
+  add up, accounts must exist, and a person approves before anything reaches the books.
+- **Waking the worker.** The web app wakes the agent worker with a long random token
+  (`AGENT_DRAIN_TOKEN` on the web app, `DRAIN_TOKEN` on the worker). Without the right token the
+  route answers "not found". Waking it only processes work the database has already accepted.
 
 ## What the firm should do
 

@@ -1,7 +1,7 @@
 import { getViewer } from "@/lib/session";
 import { getSupabase } from "@/lib/supabase/server";
 import { IRIS_FORM, incomeLines } from "@/lib/pk-tax";
-import { readCredits, readHeads, resultFor } from "../../data";
+import { asIndividualReturn, isMissingColumn, readCredits, readHeads, resultFor } from "../../data";
 
 /**
  * The IRIS fill plan: the approved, taxpayer-confirmed figures of one return as a file the
@@ -16,12 +16,22 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   if (!/^[0-9a-f-]{36}$/.test(id)) return new Response("Not found", { status: 404 });
   const viewer = await getViewer();
   const supabase = await getSupabase();
-  const { data: r } = await supabase
+  const full = await supabase
     .from("tax_returns")
     .select("id, client_id, tax_year, taxpayer_name, taxpayer_kind, cnic_masked, ntn, salary_paisa, income_heads, bank_profit_paisa, other_income_paisa, credits, wealth_opening_paisa, wealth_closing_paisa, personal_expenses_paisa, status, approved_at, client_confirmed_at")
     .eq("id", id)
     .is("deleted_at", null)
     .maybeSingle();
+  let r = full.data;
+  if (isMissingColumn(full.error)) {
+    const before = await supabase
+      .from("tax_returns")
+      .select("id, client_id, tax_year, taxpayer_name, cnic_masked, salary_paisa, bank_profit_paisa, other_income_paisa, credits, wealth_opening_paisa, wealth_closing_paisa, personal_expenses_paisa, status, approved_at, client_confirmed_at")
+      .eq("id", id)
+      .is("deleted_at", null)
+      .maybeSingle();
+    r = before.data ? asIndividualReturn(before.data) : null;
+  }
   if (!r) return new Response("Not found", { status: 404 });
 
   if (!viewer.isAdmin) {

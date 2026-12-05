@@ -11,6 +11,20 @@ export type ReturnStatus = Database["public"]["Enums"]["tax_return_status"];
 export const RETURN_COLUMNS =
   "id, client_id, tax_year, taxpayer_name, taxpayer_kind, cnic_masked, ntn, salary_paisa, income_heads, bank_profit_paisa, other_income_paisa, credits, wealth_opening_paisa, wealth_closing_paisa, personal_expenses_paisa, notes, status, submitted_by, approved_by, approved_at, client_confirmed_at, client_confirmed_note, filed_at, filed_on, iris_reference, updated_at, clients(name)";
 
+/**
+ * The columns that exist before migration 20261206090000_every_taxpayer has been run on a
+ * database. Until then every return is an individual's, with no other income heads.
+ */
+export const RETURN_COLUMNS_BEFORE_EVERY_TAXPAYER =
+  "id, client_id, tax_year, taxpayer_name, cnic_masked, salary_paisa, bank_profit_paisa, other_income_paisa, credits, wealth_opening_paisa, wealth_closing_paisa, personal_expenses_paisa, notes, status, submitted_by, approved_by, approved_at, client_confirmed_at, client_confirmed_note, filed_at, filed_on, iris_reference, updated_at, clients(name)";
+
+export function asIndividualReturn<T extends object>(row: T): T & Pick<ReturnRow, "taxpayer_kind" | "ntn" | "income_heads"> {
+  return { ...row, taxpayer_kind: "individual", ntn: null, income_heads: {} };
+}
+
+/** PostgREST: a selected column (42703) or a written one (PGRST204) is not in this database yet. */
+export const isMissingColumn = (error: { code?: string } | null) => error?.code === "42703" || error?.code === "PGRST204";
+
 const creditSchema = z.object({
   section: z.string().min(1).max(10),
   label: z.string().min(1).max(80),

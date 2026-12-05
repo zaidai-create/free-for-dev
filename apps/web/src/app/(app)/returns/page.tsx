@@ -5,7 +5,7 @@ import { Badge, EmptyState, PageHeader, buttonClass } from "@/components/ui";
 import { formatPaisa } from "@/lib/format";
 import { getSupabase } from "@/lib/supabase/server";
 import { getViewer } from "@/lib/session";
-import { FILTERS, type FilterKey, RETURN_COLUMNS, registrationOf, resultFor, stageOf } from "./data";
+import { FILTERS, type FilterKey, RETURN_COLUMNS, RETURN_COLUMNS_BEFORE_EVERY_TAXPAYER, asIndividualReturn, isMissingColumn, registrationOf, resultFor, stageOf } from "./data";
 
 export const metadata: Metadata = { title: "Tax Returns" };
 
@@ -18,28 +18,28 @@ export default async function ReturnsPage({ searchParams }: { searchParams: Prom
   const filter: FilterKey = FILTERS.some((f) => f.key === show) ? (show as FilterKey) : "all";
   const viewer = await getViewer();
   const supabase = await getSupabase();
-  const { data, error } = await supabase
-    .from("tax_returns")
-    .select(RETURN_COLUMNS)
-    .is("deleted_at", null)
-    .order("updated_at", { ascending: false })
-    .limit(500);
-  // PGRST205: the table is not there yet; 42703: a newer column is not (the migration has not been run there).
-  if (error?.code === "PGRST205" || error?.code === "42703") {
-    const files =
-      error.code === "PGRST205" ? "supabase/migrations/20261204090000_personal_tax_returns.sql" : "supabase/migrations/20261206090000_every_taxpayer.sql";
+  const full = await supabase.from("tax_returns").select(RETURN_COLUMNS).is("deleted_at", null).order("updated_at", { ascending: false }).limit(500);
+  let { data, error } = full;
+  if (isMissingColumn(error)) {
+    // The every-taxpayer migration has not been run here yet: read the older columns.
+    const before = await supabase.from("tax_returns").select(RETURN_COLUMNS_BEFORE_EVERY_TAXPAYER).is("deleted_at", null).order("updated_at", { ascending: false }).limit(500);
+    data = before.data?.map(asIndividualReturn) ?? null;
+    error = before.error;
+  }
+  // PGRST205: the table is not in the database yet (the migration has not been run there).
+  if (error?.code === "PGRST205") {
     return (
       <>
         <PageHeader title="Tax Returns" />
         <div className="card">
           <EmptyState icon={FileCheck2} title="Tax Returns needs a database update">
-            A partner runs the file {files} once in the Supabase SQL Editor. Nothing else changes.
+            A partner runs the file supabase/migrations/20261204090000_personal_tax_returns.sql once in the Supabase SQL Editor. Nothing else changes.
           </EmptyState>
         </div>
       </>
     );
   }
-  if (error) throw new Error("The returns could not be loaded.");
+  if (error || !data) throw new Error("The returns could not be loaded.");
 
   const all = data;
   const counts = {

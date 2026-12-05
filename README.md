@@ -21,15 +21,22 @@ The **orchestrator** chains them (document -> bookkeeping or reconciliation -> a
 month-end (agents 4, 5, 7, 8), retries temporary failures and logs every step. Uploading a
 document queues the pipeline automatically.
 
-**AI provider.** With `ANTHROPIC_API_KEY` set, agents use Claude (structured outputs, refusal
-fallback). Without it they run in a labelled **Sandbox** mode: rule-based readers for digital
-PDFs and CSV exports, which say so instead of guessing on photos or scans. Figures in reports,
+**AI provider.** A partner adds a key in Settings → "AI for the agents". The choices are Google
+Gemini or Groq (both have free tiers) and OpenRouter. The key is checked with the provider and kept
+in Supabase Vault.
+
+With `ANTHROPIC_API_KEY` set on the worker, the agents use Claude (structured outputs, refusal
+fallback). `FINOPS_AI_PROVIDER` and `FINOPS_AI_KEY` also work on the worker.
+
+Without a key the agents run in a labelled **Sandbox** mode: rule-based readers for digital PDFs
+and CSV exports, which say so instead of guessing on photos or scans. Figures in reports,
 CFO answers and tax workpapers are computed from posted entries in both modes; AI text that
 introduces a number of its own is replaced by the plain figures.
 
 **For the firm's day.** Today (everything waiting, riskiest first), month-end close with
-blockers, bulk approval of low-risk items, a 13-week cash forecast, and **Tax Returns**: salaried
-people's FBR returns worked out, checked against IRIS, approved, confirmed by the taxpayer and
+blockers, bulk approval of low-risk items, a 13-week cash forecast, and **Tax Returns**: FBR
+returns for individuals (salary, business, rent, pension, savings, capital gains, exports), firms
+and companies, worked out, checked against IRIS, approved, confirmed by the taxpayer and
 filed by the CA from the firm's own IRIS login. The taxpayer's papers go in with one drop and their
 figures onto the return with one click; an approved return downloads an **IRIS fill plan** that the
 `skills/iris-filer` Claude skill types into IRIS, stopping before Submit, PIN and payment. See
@@ -63,13 +70,28 @@ hosting environment, never in the repo.
 - https://finance-ops-pk.netlify.app (Netlify project `finance-ops-pk`): the earlier host, still
   up and still reading the earlier **finance-ops** project.
 
-The agent worker is not hosted yet, so uploads queue but are not processed online.
+**Database updates still to run on the hosted project.** Run
+`supabase/migrations/20261206090000_every_taxpayer.sql`, then `20261206100000_ai_settings.sql`, in
+the SQL Editor. Until then the live app works as before: individuals' salary and bank-profit
+returns only, and screens say what needs the update.
+
+**Agent service (not hosted yet).** `apps/api` runs as a web service:
+`python3 -m uvicorn app.main:app --host 0.0.0.0 --port <port>`. It needs these settings:
+
+- `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`;
+- `SUPABASE_SECRET_KEY`, set by the owner on the host only;
+- `DRAIN_TOKEN`, `ENVIRONMENT=production`, `CORS_ORIGINS`.
+
+The web app then gets `AGENT_API_URL` (the service's address) and `AGENT_DRAIN_TOKEN` (the same
+token). It wakes the service after uploads, approvals and retries. Until the service is hosted,
+uploads queue but are not processed online.
 
 ## Layout
 
-- `supabase/` migrations and pgTAP tests (76 checks)
+- `supabase/` migrations and pgTAP tests (154 checks)
 - `apps/api/` FastAPI service, the eight agents (`app/agents/`), the worker (`app/worker.py`); 69 tests
-- `apps/web/` Next.js dashboard; 9 unit tests, 17 browser tests at desktop and phone sizes
+- `apps/web/` Next.js dashboard; 78 unit tests, 28 browser tests at desktop and phone sizes
+- `docs/` user guide, security, test checklist, and research on what else to automate for CA firms
 - `skills/iris-filer/` Claude skill that fills an approved return into FBR IRIS (zipped to `apps/web/public/iris-filer.zip`)
 - `scripts/` demo seeds (everything in them is invented)
 
@@ -99,7 +121,8 @@ Demo logins (password = `SEED_PASSWORD`): `ayesha.siddiqui@demo-firm.test` partn
 ## Still to do before a pilot
 
 - Connect each client's ERPNext site as the ledger of record (the internal ledger is used until then)
-- Real Claude key in the hosting secrets; test reading on real Pakistani scans and photos
+- Test reading with a real AI key on real Pakistani scans and photos
 - Two-step sign-in setup screen; inviting people and changing roles from Settings
 - Hosting: Vercel (web), a small container for the API and the worker, Supabase project; backups and retention settings
-- Pakistan tax rules entered and approved by the firm's CA
+- Tax year 2026 rules (every taxpayer) checked and approved by the firm's CA; tax year 2027 rules added
+- Next work, in order: [docs/ca-firm-automation-research.md](docs/ca-firm-automation-research.md)
