@@ -15,6 +15,8 @@ class Settings(BaseSettings):
     supabase_jwt_secret: SecretStr | None = None
     # Only the agent worker uses this. The HTTP API never does: it always acts as the caller.
     supabase_secret_key: SecretStr | None = None
+    # Shared with the web app so it can wake the worker (POST /internal/drain). Unset: no route.
+    drain_token: SecretStr | None = None
     cors_origins: list[str] = ["http://localhost:3000"]
     environment: Literal["development", "test", "production"] = "development"
 

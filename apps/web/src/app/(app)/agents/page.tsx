@@ -7,7 +7,7 @@ import { Item, Lift, Stagger } from "@/components/motion";
 import { Badge, PageHeader, Panel, Section, td, th } from "@/components/ui";
 import { previousMonth, taskStatus, visibleClients } from "@/lib/agent-data";
 import { formatDateTime } from "@/lib/format";
-import { AGENTS, agentName } from "@/lib/labels";
+import { agentName, AGENTS, providerLabel } from "@/lib/labels";
 import { getSupabase } from "@/lib/supabase/server";
 import { retryTask } from "../_agents/actions";
 
@@ -92,7 +92,7 @@ export default async function AgentsPage() {
         })}
       </Stagger>
 
-      <Section title="Month-end run" aside={providers.has("claude") ? "AI: Claude" : "AI: Sandbox (no API key set)"}>
+      <Section title="Month-end run" aside={(() => { const real = [...providers].find((p) => p && p !== "sandbox"); return real ? `AI: ${providerLabel(real)}` : "AI: Sandbox (no API key set)"; })()}>
         <Panel className="p-5">
           <p className="mb-4 max-w-2xl text-muted">
             Runs Payables and Receivables, Financial Reporting, Tax Preparation and Audit Evidence for one client and
@@ -134,7 +134,7 @@ export default async function AgentsPage() {
                     </td>
                     <td className={`${td} num whitespace-nowrap text-muted`}>{formatDateTime(t.created_at)}</td>
                     <td className={`${td} num text-muted`}>{duration(t.started_at, t.finished_at)}</td>
-                    <td className={`${td} text-muted capitalize`}>{t.provider ?? "–"}</td>
+                    <td className={`${td} text-muted`}>{providerLabel(t.provider)}</td>
                     <td className={`${td} text-right`}>
                       {t.status === "failed" ? (
                         <form action={retryTask}>

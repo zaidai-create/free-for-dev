@@ -71,3 +71,8 @@ export const accountType: Record<Enums["account_type"], string> = {
 export const subjectType = (value: string): string =>
   ({ journal_draft: "Journal entry", bank_reconciliation: "Bank reconciliation" })[value] ??
   value.replaceAll("_", " ");
+
+const PROVIDERS: Record<string, string> = { claude: "Claude", gemini: "Gemini", groq: "Groq", openrouter: "OpenRouter", sandbox: "Sandbox" };
+
+/** The AI that produced a record, as people read it. */
+export const providerLabel = (provider: string | null | undefined): string => (provider ? (PROVIDERS[provider] ?? provider) : "–");

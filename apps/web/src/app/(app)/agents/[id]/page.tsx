@@ -7,7 +7,7 @@ import { AutoRefresh } from "@/components/agent-controls";
 import { Badge, PageHeader, Panel, Section } from "@/components/ui";
 import { taskStatus } from "@/lib/agent-data";
 import { formatDateTime } from "@/lib/format";
-import { agentName } from "@/lib/labels";
+import { agentName, providerLabel } from "@/lib/labels";
 import { getSupabase } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Agent run" };
@@ -95,7 +95,7 @@ export default async function AgentRunPage({ params }: { params: Promise<{ id: s
                 <dt className="text-muted">Attempts</dt>
                 <dd className="num">{task.attempts}</dd>
                 <dt className="text-muted">AI</dt>
-                <dd className="capitalize">{task.provider ?? "–"}</dd>
+                <dd>{providerLabel(task.provider)}</dd>
                 {Object.entries(output).map(([k, v]) => (
                   <div key={k} className="contents">
                     <dt className="text-muted">{k.replaceAll("_", " ")}</dt>

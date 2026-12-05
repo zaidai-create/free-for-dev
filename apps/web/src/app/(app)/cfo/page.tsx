@@ -1,4 +1,5 @@
 import { BookMarked, LineChart } from "lucide-react";
+import { providerLabel } from "@/lib/labels";
 import type { Metadata } from "next";
 import { AutoRefresh, ClientPicker, RunAgent } from "@/components/agent-controls";
 import { Item, Stagger } from "@/components/motion";
@@ -67,7 +68,7 @@ export default async function CfoPage({ searchParams }: { searchParams: Promise<
                     <div className="flex flex-wrap items-baseline gap-2">
                       <p className="flex-1 text-[17px] font-semibold">{b.question}</p>
                       <p className="text-xs text-muted">
-                        {formatDateTime(a.created_at)} · {a.provider === "claude" ? "Claude" : "Sandbox"}
+                        {formatDateTime(a.created_at)} · {providerLabel(a.provider)}
                       </p>
                     </div>
                     <p className="mt-2 leading-7">{b.answer}</p>

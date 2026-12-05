@@ -3,6 +3,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { kickAgents } from "@/lib/agent-kick";
 import { getSupabase } from "@/lib/supabase/server";
 
 const MAX_BYTES = 20 * 1024 * 1024;
@@ -60,6 +61,7 @@ export async function uploadDocument(_previous: UploadState, formData: FormData)
   if (error?.code === "23505") return { error: "This exact file was already uploaded for this client.", ok: null };
   if (error) return { error: "The document could not be recorded. Try again.", ok: null };
 
+  kickAgents();
   revalidatePath("/documents");
   return { error: null, ok: `${file.name} uploaded. The Document Intelligence agent is reading it.` };
 }

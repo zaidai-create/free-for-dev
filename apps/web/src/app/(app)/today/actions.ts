@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { kickAgents } from "@/lib/agent-kick";
 import { getSupabase } from "@/lib/supabase/server";
 
 export type ActionState = { error: string | null; done?: string };
@@ -71,6 +72,7 @@ export async function approveLowRisk(_previous: ActionState, formData: FormData)
     else approved += 1;
   }
 
+  if (approved > 0) kickAgents();
   revalidatePath("/today");
   revalidatePath("/approvals");
   revalidatePath("/");

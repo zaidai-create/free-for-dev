@@ -1,15 +1,15 @@
 import { AlertTriangle, Bot, Check, ChevronLeft, CircleAlert, Download, FileText, Info, KeyRound, Lock, Scale } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Badge, buttonClass } from "@/components/ui";
 import { formatDate, formatDateTime, formatPaisa, todayInPakistan } from "@/lib/format";
 import { PAPER_KINDS, type PaperKind, proposeFigures } from "@/lib/fbr-papers";
-import { RULES, taxpayerMessage, wealthCheck } from "@/lib/pk-tax";
+import { IRIS_FORM, RULES, incomeLines, taxpayerMessage, wealthCheck } from "@/lib/pk-tax";
 import { getViewer } from "@/lib/session";
 import { getSupabase } from "@/lib/supabase/server";
 import { CopyValue, FiguresForm, ReturnActions, WhatsAppSummary } from "../controls";
-import { RETURN_COLUMNS, isSupportedYear, paperFromRow, readCredits, readFound, resultFor, stageOf } from "../data";
+import { RETURN_COLUMNS, isSupportedYear, kindLabel, paperFromRow, readCredits, readFound, readHeads, registrationOf, resultFor, stageOf } from "../data";
 import { AddPapers, RemovePaper, UseFigures } from "../papers";
 
 export const metadata: Metadata = { title: "Tax return" };
@@ -22,7 +22,9 @@ export default async function ReturnPage({ params }: { params: Promise<{ id: str
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const viewer = await getViewer();
   const supabase = await getSupabase();
-  const { data: r } = await supabase.from("tax_returns").select(RETURN_COLUMNS).eq("id", id).is("deleted_at", null).maybeSingle();
+  const { data: r, error: loadError } = await supabase.from("tax_returns").select(RETURN_COLUMNS).eq("id", id).is("deleted_at", null).maybeSingle();
+  // 42703: the every-taxpayer columns are not in this database yet.
+  if (loadError?.code === "42703") redirect("/returns");
   if (!r) notFound();
 
   let role: string | null = null;
@@ -63,6 +65,10 @@ export default async function ReturnPage({ params }: { params: Promise<{ id: str
 
   const result = resultFor(r);
   const { credits, unreadable } = readCredits(r.credits);
+  const { heads } = readHeads(r.income_heads);
+  const individual = r.taxpayer_kind === "individual";
+  const lines = incomeLines({ salary: Number(r.salary_paisa), bankProfit: Number(r.bank_profit_paisa), heads });
+  const hasIncome = result !== null && result.totalIncome + Number(r.other_income_paisa) > 0;
   const stage = stageOf(r);
   const confirmed = r.client_confirmed_at !== null;
   const editable = r.status === "draft" && isStaff;
@@ -81,7 +87,7 @@ export default async function ReturnPage({ params }: { params: Promise<{ id: str
       ? wealthCheck({
           opening: Number(r.wealth_opening_paisa),
           closing: Number(r.wealth_closing_paisa),
-          income: Number(r.salary_paisa) + Number(r.bank_profit_paisa) + Number(r.other_income_paisa),
+          income: result.totalIncome + Number(r.other_income_paisa),
           tax: result.totalTax,
           expenses: Number(r.personal_expenses_paisa ?? 0),
         })
@@ -106,15 +112,25 @@ export default async function ReturnPage({ params }: { params: Promise<{ id: str
         )
       : null;
   const haveKinds = new Set(papers.map((p) => p.kind));
-  const checklist: { label: string; hint: string; done: boolean }[] = [
-    { label: "CNIC", hint: "Seen once to start the return; only the masked number is kept", done: true },
-    { label: "Salary certificate", hint: "From every employer for the year", done: haveKinds.has("salary_certificate") },
-    { label: "Bank profit certificates", hint: "Every bank with a savings or deposit account", done: haveKinds.has("bank_profit_certificate") },
-    { label: "Tax certificates", hint: "Electricity, phone and internet, vehicle token, property", done: haveKinds.has("withholding_certificate") },
-    { label: "Last year's wealth statement", hint: "Or last year's return, for net assets on 1 July", done: haveKinds.has("last_year_wealth_statement") || r.wealth_opening_paisa !== null },
-    { label: "Bank statements", hint: "Balances on 30 June for the wealth statement", done: haveKinds.has("bank_statement") },
-    { label: "Assets, loans and household spending", hint: "Ask the taxpayer; type them in the wealth statement below", done: r.wealth_closing_paisa !== null && r.personal_expenses_paisa !== null },
-  ];
+  const checklist: { label: string; hint: string; done: boolean }[] = individual
+    ? [
+        { label: "CNIC", hint: "Seen once to start the return; only the masked number is kept", done: true },
+        { label: "Salary certificate", hint: "From every employer for the year", done: haveKinds.has("salary_certificate") },
+        { label: "Bank profit certificates", hint: "Every bank with a savings or deposit account", done: haveKinds.has("bank_profit_certificate") },
+        { label: "Tax certificates", hint: "Electricity, phone and internet, vehicle token, property", done: haveKinds.has("withholding_certificate") },
+        { label: "Last year's wealth statement", hint: "Or last year's return, for net assets on 1 July", done: haveKinds.has("last_year_wealth_statement") || r.wealth_opening_paisa !== null },
+        { label: "Bank statements", hint: "Balances on 30 June for the wealth statement", done: haveKinds.has("bank_statement") },
+        { label: "Other income papers", hint: "Rent agreement, dividend and NCCPL capital gain statements, sale deeds, export proceeds (PRC)", done: lines.some((l) => !["salary", "bank_profit"].includes(l.key)) },
+        { label: "Assets, loans and household spending", hint: "Ask the taxpayer; type them in the wealth statement below", done: r.wealth_closing_paisa !== null && r.personal_expenses_paisa !== null },
+      ]
+    : [
+        { label: "NTN certificate", hint: r.taxpayer_kind === "company" ? "And the certificate of incorporation" : "And the partnership deed", done: true },
+        { label: "Accounts for the year", hint: r.taxpayer_kind === "company" ? "Audited financial statements and the tax computation" : "Profit and loss and balance sheet", done: heads.businessProfit > 0 },
+        { label: "Sales tax returns", hint: "Turnover for the year, for minimum tax", done: heads.turnover > 0 },
+        { label: "Tax certificates", hint: "Tax deducted by customers (153), on imports (148), rent (155), bank profit (151)", done: haveKinds.has("withholding_certificate") || credits.length > 0 },
+        { label: "Bank statements", hint: "For every business account", done: haveKinds.has("bank_statement") },
+        { label: "Advance tax challans", hint: "Quarterly payments under section 147", done: credits.some((c) => c.section === "147") },
+      ];
 
   const credit = (section: string) => credits.find((c) => c.section === section);
   const claimed = (section: string) => {
@@ -123,13 +139,8 @@ export default async function ReturnPage({ params }: { params: Promise<{ id: str
   };
   const irisValues = result
     ? [
-        { label: "Salary", value: Number(r.salary_paisa) },
-        { label: "Tax deducted by employer (section 149)", value: claimed("149") },
-        { label: "Profit on bank deposits (section 7B)", value: Number(r.bank_profit_paisa) },
-        { label: "Tax deducted on bank profit (section 151)", value: claimed("151") },
-        ...credits
-          .filter((c) => c.section !== "149" && c.section !== "151")
-          .map((c) => ({ label: `${c.label} (section ${c.section})`, value: claimed(c.section) })),
+        ...lines.map((l) => ({ label: l.label, value: l.amount })),
+        ...credits.map((c) => ({ label: `Tax deducted: ${c.label} (section ${c.section})`, value: claimed(c.section) })),
       ].filter((v) => v.value > 0)
     : [];
 
@@ -145,7 +156,7 @@ export default async function ReturnPage({ params }: { params: Promise<{ id: str
         </span>
         <div className="min-w-0 flex-1">
           <h1 className="text-[28px] break-words leading-9 font-bold tracking-tight md:text-[34px] md:leading-[42px]">{r.taxpayer_name}</h1>
-          <p className="num text-[15px] text-muted">{r.cnic_masked} · Tax year {r.tax_year}{r.clients?.name && r.clients.name !== r.taxpayer_name ? ` · ${r.clients.name}` : ""}</p>
+          <p className="num text-[15px] text-muted">{registrationOf(r)}{individual ? "" : ` · ${kindLabel(r.taxpayer_kind)}`} · Tax year {r.tax_year}{r.clients?.name && r.clients.name !== r.taxpayer_name ? ` · ${r.clients.name}` : ""}</p>
         </div>
         <Badge tone={stage.tone}>{stage.label}</Badge>
       </header>
@@ -163,10 +174,15 @@ export default async function ReturnPage({ params }: { params: Promise<{ id: str
 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
         <div className="flex min-w-0 flex-col gap-6 max-lg:contents">
-          {result && Number(r.salary_paisa) + Number(r.bank_profit_paisa) + Number(r.other_income_paisa) === 0 ? (
+          {result && !hasIncome ? (
             <section className={`${card} px-6 py-5 max-lg:order-first`} aria-label="Result">
               <p className="font-medium">Enter the income below</p>
-              <p className="mt-1 text-muted">You need the salary certificate, the bank&apos;s profit and tax certificate, and the tax deducted that IRIS shows for this person. The tax is worked out as soon as you save.</p>
+              <p className="mt-1 text-muted">
+                {individual
+                  ? "You need the salary certificate, the bank's profit and tax certificate, any other income papers, and the tax deducted that IRIS shows for this person."
+                  : "You need the accounts for the year, the turnover from the sales tax returns, and the tax deducted that IRIS shows for this NTN."}{" "}
+                The tax is worked out as soon as you save.
+              </p>
             </section>
           ) : result ? (
             <section className={`${card} overflow-hidden max-lg:order-first`} aria-label="Result">
@@ -197,6 +213,9 @@ export default async function ReturnPage({ params }: { params: Promise<{ id: str
 
           {result?.needsCa.length ? (
             <Alert tone="bad" icon={CircleAlert} title="A CA must prepare this return">{result.needsCa.map((n) => <p key={n}>{n}</p>)}</Alert>
+          ) : null}
+          {result?.checks.length ? (
+            <Alert tone="info" icon={Info} title="For the reviewer to check">{result.checks.map((n) => <p key={n}>{n}</p>)}</Alert>
           ) : null}
           {result?.mismatches.length ? (
             <Alert tone="warn" icon={AlertTriangle} title="Certificate and FBR's record do not match">
@@ -305,6 +324,8 @@ export default async function ReturnPage({ params }: { params: Promise<{ id: str
               <h2 className="mb-3 text-[18px] font-semibold tracking-tight">Figures</h2>
               <FiguresForm
                 id={r.id}
+                kind={r.taxpayer_kind}
+                heads={heads}
                 values={{
                   salary: Number(r.salary_paisa),
                   bankProfit: Number(r.bank_profit_paisa),
@@ -324,11 +345,10 @@ export default async function ReturnPage({ params }: { params: Promise<{ id: str
               </h2>
               <dl className="divide-y divide-line">
                 {([
-                  ["Salary", Number(r.salary_paisa)],
-                  ["Bank profit", Number(r.bank_profit_paisa)],
-                  ["Other income", Number(r.other_income_paisa)],
+                  ...lines.map((l): [string, number] => [l.label, l.amount]),
+                  ["Income with no rule here", Number(r.other_income_paisa)],
                   ...credits.map((c): [string, number] => [`Tax deducted: ${c.label} (${c.section})`, c.perCertificate]),
-                ] as [string, number][]).map(([label, value]) => (
+                ] as [string, number][]).filter(([, value]) => value > 0).map(([label, value]) => (
                   <div key={label} className="flex justify-between gap-4 px-6 py-3">
                     <dt className="text-[15px]">{label}</dt>
                     <dd className="num shrink-0 text-[15px] whitespace-nowrap">{formatPaisa(value)}</dd>
@@ -415,7 +435,11 @@ export default async function ReturnPage({ params }: { params: Promise<{ id: str
               <p className="mb-4 text-[13px] text-muted">{r.status === "approved" && confirmed ? "Or do it by hand: tap a figure to copy it, then paste it in IRIS." : "Tap a figure to copy it, then paste it in IRIS."}</p>
               <ol className="flex flex-col gap-4 text-[14px]">
                 <Step n={1}>Sign in to <span className="font-medium">iris.fbr.gov.pk</span> with your firm&apos;s own login. Financey never sees it.</Step>
-                <Step n={2}>Open the return for this taxpayer&apos;s CNIC (from your client file) and pick form 114(1), tax year {r.tax_year}.</Step>
+                <Step n={2}>
+                  {individual
+                    ? <>Open the return for this taxpayer&apos;s CNIC (from your client file) and pick form 114(1), tax year {r.tax_year}.</>
+                    : <>Open the return for NTN <span className="num">{r.ntn}</span> and pick {IRIS_FORM[r.taxpayer_kind]}, tax year {r.tax_year}.</>}
+                </Step>
                 <Step n={3}>
                   Enter these figures:
                   <ul className="mt-2 flex flex-col gap-2">

@@ -11,6 +11,13 @@ import sys
 SECTIONS = {
     "149": "Salary (employer)",
     "151": "Bank profit",
+    "150": "Dividends",
+    "155": "Rent",
+    "153": "Payments for goods, services or contracts",
+    "154A": "Export of services",
+    "148": "Imports",
+    "147": "Advance tax paid",
+    "37A": "Capital gain on shares (NCCPL)",
     "231B": "Motor vehicle registration or transfer",
     "235": "Electricity bill",
     "236": "Mobile phone and internet",
@@ -46,9 +53,14 @@ def problems(plan: dict) -> list[str]:
         found.append(f"Tax deducted lines add up to {rs(deducted)}, but the plan expects {rs(expected.get('already_deducted', 0))}.")
     if expected.get("total_tax", 0) - expected.get("already_deducted", 0) != expected.get("balance"):
         found.append("Total tax minus tax deducted does not equal the balance.")
-    cnic = plan.get("taxpayer", {}).get("cnic_masked", "")
+    taxpayer = plan.get("taxpayer", {})
+    cnic = taxpayer.get("cnic_masked") or ""
     if any(ch.isdigit() for ch in cnic[6:13]):
         found.append("The plan holds more of the CNIC than the masked form. Do not use it.")
+    if taxpayer.get("kind", "individual") == "individual" and not cnic:
+        found.append("An individual's plan must carry the masked CNIC.")
+    if taxpayer.get("kind") in ("aop", "company") and not taxpayer.get("ntn"):
+        found.append("A firm's or company's plan must carry its NTN.")
     return found
 
 
@@ -66,16 +78,19 @@ def main() -> int:
         return 1
 
     t = plan["taxpayer"]
-    print(f"Taxpayer: {t['name']} ({t['cnic_masked']}) · tax year {plan['tax_year']} ({plan['period']})")
+    who = t.get("cnic_masked") or f"NTN {t.get('ntn')}"
+    print(f"Taxpayer: {t['name']} ({who}) · tax year {plan['tax_year']} ({plan['period']})")
     print(f"Form: {plan['form']}")
     print(f"Approved {plan['approved_at']} · taxpayer confirmed {plan['taxpayer_confirmed_at']}\n")
     print("Enter in IRIS:")
     for item in plan["income"]:
-        print(f"  {item['key']:<12} {rs(item['rupees']):>16}   look for: {' / '.join(item['iris_labels'])}")
+        print(f"  {item['key']:<26} {rs(item['rupees']):>16}   look for: {' / '.join(item['iris_labels'])}")
     for line in plan["tax_deducted"]:
         note = "" if line.get("checked_in_iris") else "   (not checked against IRIS's record)"
-        print(f"  tax {line['section']:<8} {rs(line['rupees']):>16}   {SECTIONS[line['section']]}{note}")
-    w = plan.get("wealth", {})
+        print(f"  tax {line['section']:<22} {rs(line['rupees']):>16}   {SECTIONS[line['section']]}{note}")
+    for line in plan.get("tax_chargeable", []):
+        print(f"  taxed apart: {line['label']} at {line['rate']}: {rs(line['rupees'])}")
+    w = plan.get("wealth") or {}
     if any(v is not None for v in w.values()):
         print("\nWealth statement (116(2)):")
         for key, label in (("net_assets_1_july", "Net assets on 1 July"), ("net_assets_30_june", "Net assets on 30 June"), ("personal_expenses", "Personal expenses")):

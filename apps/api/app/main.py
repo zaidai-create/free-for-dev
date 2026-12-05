@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import get_settings
-from app.routes import approvals, health, me, tasks
+from app.routes import approvals, health, me, tasks, worker
 
 
 def create_app() -> FastAPI:
@@ -27,6 +27,7 @@ def create_app() -> FastAPI:
     app.include_router(me.router)
     app.include_router(tasks.router)
     app.include_router(approvals.router)
+    app.include_router(worker.router)
     return app
 
 

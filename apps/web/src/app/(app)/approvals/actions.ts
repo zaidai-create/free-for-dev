@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { kickAgents } from "@/lib/agent-kick";
 import { getSupabase } from "@/lib/supabase/server";
 
 const schema = z.object({
@@ -40,6 +41,8 @@ export async function decideApproval(
   if (error?.code === "22023") return { error: "Someone has already decided this item." };
   if (error) return { error: "The decision was not saved. Try again." };
 
+  // An approval can queue the next agent's work (posting, matching); start it now.
+  kickAgents();
   revalidatePath("/approvals");
   revalidatePath("/");
   return { error: null };

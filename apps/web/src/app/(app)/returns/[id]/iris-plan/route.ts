@@ -1,6 +1,7 @@
 import { getViewer } from "@/lib/session";
 import { getSupabase } from "@/lib/supabase/server";
-import { readCredits, resultFor } from "../../data";
+import { IRIS_FORM, incomeLines } from "@/lib/pk-tax";
+import { readCredits, readHeads, resultFor } from "../../data";
 
 /**
  * The IRIS fill plan: the approved, taxpayer-confirmed figures of one return as a file the
@@ -17,7 +18,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   const supabase = await getSupabase();
   const { data: r } = await supabase
     .from("tax_returns")
-    .select("id, client_id, tax_year, taxpayer_name, cnic_masked, salary_paisa, bank_profit_paisa, other_income_paisa, credits, wealth_opening_paisa, wealth_closing_paisa, personal_expenses_paisa, status, approved_at, client_confirmed_at")
+    .select("id, client_id, tax_year, taxpayer_name, taxpayer_kind, cnic_masked, ntn, salary_paisa, income_heads, bank_profit_paisa, other_income_paisa, credits, wealth_opening_paisa, wealth_closing_paisa, personal_expenses_paisa, status, approved_at, client_confirmed_at")
     .eq("id", id)
     .is("deleted_at", null)
     .maybeSingle();
@@ -42,18 +43,18 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     return_url: `/returns/${r.id}`,
     tax_year: r.tax_year,
     period: `1 July ${r.tax_year - 1} to 30 June ${r.tax_year}`,
-    form: "114(1) Return of Income, with 116(2) Wealth Statement",
-    taxpayer: { name: r.taxpayer_name, cnic_masked: r.cnic_masked },
+    form: IRIS_FORM[r.taxpayer_kind],
+    taxpayer: { name: r.taxpayer_name, kind: r.taxpayer_kind, cnic_masked: r.cnic_masked, ntn: r.ntn },
     approved_at: r.approved_at,
     taxpayer_confirmed_at: r.client_confirmed_at,
-    income: [
-      { key: "salary", rupees: rupees(Number(r.salary_paisa)), iris_labels: ["Pay, Wages or Other Remuneration", "Salary", "Income from Salary"] },
-      { key: "bank_profit", rupees: rupees(Number(r.bank_profit_paisa)), iris_labels: ["Profit on Debt", "Profit on Bank Deposits", "Profit on debt u/s 7B"] },
-    ].filter((i) => i.rupees > 0),
+    income: incomeLines({ salary: Number(r.salary_paisa), bankProfit: Number(r.bank_profit_paisa), heads: readHeads(r.income_heads).heads })
+      .map((l) => ({ key: l.key, label: l.label, rupees: rupees(l.amount), iris_labels: l.irisLabels }))
+      .filter((i) => i.rupees > 0),
+    tax_chargeable: result.separate.map((l) => ({ key: l.key, label: l.label, rupees: rupees(l.tax), rate: l.rate })),
     tax_deducted: credits
       .filter((c) => claimed(c) > 0)
       .map((c) => ({ section: c.section, label: c.label, rupees: rupees(claimed(c)), checked_in_iris: c.perIris !== null })),
-    wealth: {
+    wealth: r.taxpayer_kind !== "individual" ? null : {
       net_assets_1_july: r.wealth_opening_paisa === null ? null : rupees(Number(r.wealth_opening_paisa)),
       net_assets_30_june: r.wealth_closing_paisa === null ? null : rupees(Number(r.wealth_closing_paisa)),
       personal_expenses: r.personal_expenses_paisa === null ? null : rupees(Number(r.personal_expenses_paisa)),
@@ -61,6 +62,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     expected: {
       total_tax: rupees(result.totalTax),
       already_deducted: rupees(result.creditsClaimed),
+      minimum_tax: result.minimumTax ? rupees(result.minimumTax) : null,
+      super_tax: result.superTax ? rupees(result.superTax) : null,
       balance: rupees(result.balance),
       balance_means: result.balance > 0 ? "tax to pay" : result.balance < 0 ? "refund" : "nothing due",
       tolerance_rupees: 10,

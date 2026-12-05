@@ -3,7 +3,8 @@
 import { Check, ClipboardCheck, Copy, MessageCircle, Plus, Send, ShieldCheck, Trash2, Undo2, X } from "lucide-react";
 import { type FormEvent, startTransition, useActionState, useState } from "react";
 import { buttonClass, inputClass } from "@/components/ui";
-import { CREDIT_SECTIONS } from "@/lib/pk-tax";
+import { CREDIT_SECTIONS, type IncomeHeads, TAXPAYER_KINDS, type TaxpayerKind } from "@/lib/pk-tax";
+import { IncomeHeadsFields } from "./income-heads";
 import { type ActionState, confirmReturn, createReturn, discardReturn, markFiled, moveReturn, saveFigures } from "./actions";
 
 const initial: ActionState = { error: null };
@@ -55,6 +56,7 @@ function Money({ name, value, placeholder = "0", label }: { name: string; value:
 
 export function NewReturnForm({ clients, years }: { clients: { id: string; name: string }[]; years: number[] }) {
   const [state, action, pending] = useActionState(createReturn, initial);
+  const [kind, setKind] = useState<TaxpayerKind>("individual");
   return (
     <form onSubmit={keepValues(action)} className="flex max-w-xl flex-col gap-5">
       <div className={groupClass}>
@@ -63,12 +65,23 @@ export function NewReturnForm({ clients, years }: { clients: { id: string; name:
             {clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
         </Row>
-        <Row label="Taxpayer's name">
-          <input name="taxpayer_name" required maxLength={120} autoComplete="off" className={`${inputClass} w-56`} placeholder="Ayesha Khan" />
+        <Row label="Who is filing">
+          <select name="kind" value={kind} onChange={(e) => setKind(e.target.value as TaxpayerKind)} className={`${inputClass} w-56`}>
+            {TAXPAYER_KINDS.map((k) => <option key={k.key} value={k.key}>{k.label}</option>)}
+          </select>
         </Row>
-        <Row label="CNIC" hint="Only 12345-•••••••-1 is kept">
-          <input name="cnic" required inputMode="numeric" autoComplete="off" className={`${inputClass} num w-56`} placeholder="35202-1234567-1" />
+        <Row label={kind === "individual" ? "Taxpayer's name" : kind === "company" ? "Company's name" : "Firm's name"}>
+          <input name="taxpayer_name" required maxLength={120} autoComplete="off" className={`${inputClass} w-56`} placeholder={kind === "individual" ? "Ayesha Khan" : kind === "company" ? "Indus Traders (Pvt) Ltd" : "Khan & Sons"} />
         </Row>
+        {kind === "individual" ? (
+          <Row label="CNIC" hint="Only 12345-•••••••-1 is kept">
+            <input key="cnic" name="cnic" required inputMode="numeric" autoComplete="off" className={`${inputClass} num w-56`} placeholder="35202-1234567-1" />
+          </Row>
+        ) : (
+          <Row label="NTN" hint="As on the FBR registration certificate">
+            <input key="ntn" name="ntn" required inputMode="numeric" autoComplete="off" className={`${inputClass} num w-56`} placeholder="1234567-8" />
+          </Row>
+        )}
         <Row label="Tax year">
           <select name="tax_year" className={`${inputClass} w-56`} defaultValue={years[0]}>
             {years.map((y) => <option key={y} value={y}>{y} (July {y - 1} to June {y})</option>)}
@@ -89,9 +102,13 @@ type CreditRow = { key: number; section: string; certificate: number | null; iri
 
 export function FiguresForm({
   id,
+  kind,
+  heads,
   values,
 }: {
   id: string;
+  kind: TaxpayerKind;
+  heads: IncomeHeads;
   values: {
     salary: number; bankProfit: number; otherIncome: number;
     wealthOpening: number | null; wealthClosing: number | null; personalExpenses: number | null;
@@ -102,7 +119,7 @@ export function FiguresForm({
   const [rows, setRows] = useState<CreditRow[]>(() =>
     values.credits.length
       ? values.credits.map((c, i) => ({ key: i, section: c.section, certificate: c.perCertificate, iris: c.perIris }))
-      : [{ key: 0, section: "149", certificate: null, iris: null }],
+      : [{ key: 0, section: kind === "individual" ? "149" : "153", certificate: null, iris: null }],
   );
   const used = new Set(rows.map((r) => r.section));
   const nextFree = CREDIT_SECTIONS.find((s) => !used.has(s.section));
@@ -114,10 +131,13 @@ export function FiguresForm({
       <fieldset>
         <legend className="mb-2 px-4 text-[13px] font-medium tracking-wide text-muted uppercase">Income for the year</legend>
         <div className={groupClass}>
-          <Row label="Salary" hint="Taxable salary on the employer's certificate"><Money name="salary" value={values.salary} label="Salary in rupees" /></Row>
-          <Row label="Bank profit" hint="Profit on savings and deposits"><Money name="bank_profit" value={values.bankProfit} label="Bank profit in rupees" /></Row>
-          <Row label="Any other income" hint="Rent, business, abroad. Leave empty if none"><Money name="other_income" value={values.otherIncome} label="Other income in rupees" /></Row>
+          {kind === "individual" ? (
+            <Row label="Salary" hint="Taxable salary on the employer's certificate"><Money name="salary" value={values.salary} label="Salary in rupees" /></Row>
+          ) : <input type="hidden" name="salary" value="" />}
+          <Row label="Bank profit" hint={kind === "company" ? "Taxed with the company's income" : "Profit on savings and deposits, 20%"}><Money name="bank_profit" value={values.bankProfit} label="Bank profit in rupees" /></Row>
+          <Row label="Income with no rule here" hint="Sends the return to a CA. Leave empty if none"><Money name="other_income" value={values.otherIncome} label="Other income in rupees" /></Row>
         </div>
+        <IncomeHeadsFields kind={kind} heads={heads} />
       </fieldset>
 
       <fieldset>
@@ -166,6 +186,7 @@ export function FiguresForm({
         </p>
       </fieldset>
 
+      {kind === "individual" ? (
       <fieldset>
         <legend className="mb-2 px-4 text-[13px] font-medium tracking-wide text-muted uppercase">Wealth statement (116(2))</legend>
         <div className={groupClass}>
@@ -174,6 +195,7 @@ export function FiguresForm({
           <Row label="Personal expenses" hint="Household, school fees, travel, bills"><Money name="personal_expenses" value={values.personalExpenses} placeholder="Optional" label="Personal expenses, rupees" /></Row>
         </div>
       </fieldset>
+      ) : null}
 
       <fieldset>
         <legend className="mb-2 px-4 text-[13px] font-medium tracking-wide text-muted uppercase">Notes for the reviewer</legend>

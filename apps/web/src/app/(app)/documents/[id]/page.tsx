@@ -1,4 +1,5 @@
 import { ArrowLeft, CircleAlert, ExternalLink } from "lucide-react";
+import { providerLabel } from "@/lib/labels";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -61,7 +62,7 @@ export default async function DocumentPage({ params }: { params: Promise<{ id: s
       />
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div>
-          <Section title="What the agent read" aside={ext ? `${ext.provider === "claude" ? "Claude" : "Sandbox"} · ${Math.round(Number(ext.overall_confidence ?? 0) * 100)}% overall` : undefined}>
+          <Section title="What the agent read" aside={ext ? `${providerLabel(ext.provider)} · ${Math.round(Number(ext.overall_confidence ?? 0) * 100)}% overall` : undefined}>
             <Panel>
               {!ext ? (
                 <p className="px-5 py-5 text-muted">{busy ? "The agent is reading this document." : "Nothing has been read from this document."}</p>

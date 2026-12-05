@@ -1,5 +1,32 @@
 # Changelog
 
+## Every taxpayer, and agents on a free AI key (06/12/2026)
+
+- **Returns for every kind of taxpayer**: individuals (salaried, business, rent, pension, savings,
+  shares, property, freelancers and exporters), firms/AOPs and companies, tax year 2026. "Who is
+  filing" picks the form (114(1), AOP return, company return); individuals give a CNIC (masked),
+  firms and companies an NTN.
+- New income heads, each under its own Finance Act 2025 rule (`src/lib/pk-tax.ts`, 48 unit tests):
+  business slabs (professional firms capped at 40%), the 75% salaried test, company rates (29%,
+  small 20%, banking 39%), super tax (s.4C, 1% to 10% above Rs 150M), minimum tax on turnover
+  (s.113, individuals from Rs 100M), surcharge 10%/9%, rent after s.15A expenses, pension (5% above
+  Rs 10M), dividends (15/25/7.5%), profit on debt (20% banks, 15% other), capital gains on shares
+  and property by purchase date and holding period (s.37A, s.37(1A)), exports (s.154A), Zakat,
+  donation and pension-fund credits (capped), and foreign tax credit (s.103).
+- Points the reviewer must check are listed on the return ("For the reviewer to check"), such as
+  alternative corporate tax (s.113C), which is not worked out. Cases outside the rules still go to a CA.
+- The IRIS fill plan and `check_plan.py` carry the NTN, every income line and the tax charged
+  separately. Papers checklist differs for companies and firms.
+- Migration `20261206090000_every_taxpayer.sql`: `taxpayer_kind`, `ntn`, `income_heads` (JSON,
+  checked), CNIC-or-NTN rule, and "send for review" accepts any income head (11 pgTAP tests).
+- **Agents on a real AI with a free key**: Google Gemini (free tier), Groq (free tier) and
+  OpenRouter, besides Claude. A partner pastes the key in Settings → "AI for the agents"; it is
+  checked with the provider, then kept in Supabase Vault (never in a table, the audit log or the
+  browser). Migration `20261206100000_ai_settings.sql` (13 pgTAP tests).
+- The web app wakes the agent service after an upload, approval or retry (`POST /internal/drain`,
+  secret token), so work no longer waits for the next scheduled run.
+- Busy or rate-limited AI providers are retried later; a refused key fails clearly.
+
 ## Taxpayer's papers and IRIS auto-fill (04/12/2026)
 
 - **Taxpayer's papers** on each return: a checklist of what clients bring (CNIC, salary certificate,

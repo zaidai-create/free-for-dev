@@ -1,7 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import type { FoundAmount, PaperOnFile } from "@/lib/fbr-papers";
-import { CREDIT_SECTIONS, type Credit, type ReturnResult, type TaxYear, TAX_YEARS, computeReturn } from "@/lib/pk-tax";
+import { CREDIT_SECTIONS, type Credit, type IncomeHeads, NO_HEADS, type ReturnResult, TAXPAYER_KINDS, type TaxYear, TAX_YEARS, computeReturn, headsSchema } from "@/lib/pk-tax";
 import type { Tone } from "@/lib/labels";
 import type { Database } from "@/lib/supabase/database.types";
 
@@ -9,7 +9,7 @@ export type ReturnRow = Database["public"]["Tables"]["tax_returns"]["Row"];
 export type ReturnStatus = Database["public"]["Enums"]["tax_return_status"];
 
 export const RETURN_COLUMNS =
-  "id, client_id, tax_year, taxpayer_name, cnic_masked, salary_paisa, bank_profit_paisa, other_income_paisa, credits, wealth_opening_paisa, wealth_closing_paisa, personal_expenses_paisa, notes, status, submitted_by, approved_by, approved_at, client_confirmed_at, client_confirmed_note, filed_at, filed_on, iris_reference, updated_at, clients(name)";
+  "id, client_id, tax_year, taxpayer_name, taxpayer_kind, cnic_masked, ntn, salary_paisa, income_heads, bank_profit_paisa, other_income_paisa, credits, wealth_opening_paisa, wealth_closing_paisa, personal_expenses_paisa, notes, status, submitted_by, approved_by, approved_at, client_confirmed_at, client_confirmed_note, filed_at, filed_on, iris_reference, updated_at, clients(name)";
 
 const creditSchema = z.object({
   section: z.string().min(1).max(10),
@@ -29,21 +29,43 @@ export function readCredits(value: unknown): { credits: Credit[]; unreadable: bo
   };
 }
 
+/** Reads the stored income heads. A record that does not parse gives none, and says so. */
+export function readHeads(value: unknown): { heads: IncomeHeads; unreadable: boolean } {
+  const parsed = headsSchema.safeParse(value ?? {});
+  return parsed.success ? { heads: parsed.data, unreadable: false } : { heads: NO_HEADS, unreadable: true };
+}
+
+/** The registration number to show: a masked CNIC for a person, the NTN for a firm or company. */
+export function registrationOf(row: Pick<ReturnRow, "taxpayer_kind" | "cnic_masked" | "ntn">): string {
+  return row.taxpayer_kind === "individual" ? (row.cnic_masked ?? "") : `NTN ${row.ntn ?? ""}`;
+}
+
+export function kindLabel(kind: ReturnRow["taxpayer_kind"]): string {
+  return TAXPAYER_KINDS.find((k) => k.key === kind)?.label ?? kind;
+}
+
 export function isSupportedYear(year: number): year is TaxYear {
   return (TAX_YEARS as number[]).includes(year);
 }
 
 /** Works the return out from what is stored. Null when the year's rules are not in Financey yet. */
-export function resultFor(row: Pick<ReturnRow, "tax_year" | "salary_paisa" | "bank_profit_paisa" | "other_income_paisa" | "credits">): ReturnResult | null {
+export function resultFor(
+  row: Pick<ReturnRow, "tax_year" | "taxpayer_kind" | "salary_paisa" | "bank_profit_paisa" | "other_income_paisa" | "income_heads" | "credits">,
+): ReturnResult | null {
   if (!isSupportedYear(row.tax_year)) return null;
   const { credits } = readCredits(row.credits);
-  return computeReturn({
+  const { heads, unreadable } = readHeads(row.income_heads);
+  const result = computeReturn({
     taxYear: row.tax_year,
+    kind: row.taxpayer_kind,
     salary: Number(row.salary_paisa),
     bankProfit: Number(row.bank_profit_paisa),
     otherIncome: Number(row.other_income_paisa),
+    heads,
     credits,
   });
+  if (unreadable) result.needsCa.unshift("Some saved income figures could not be read. Open the return, check them and save again.");
+  return result;
 }
 
 export const STATUS: Record<ReturnStatus, { label: string; tone: Tone }> = {

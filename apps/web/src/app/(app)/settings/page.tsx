@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { Badge, PageHeader, Panel, Section, td, th } from "@/components/ui";
-import { firmRole } from "@/lib/labels";
+import { formatDate } from "@/lib/format";
+import { firmRole, providerLabel } from "@/lib/labels";
 import { getViewer } from "@/lib/session";
 import { getSupabase } from "@/lib/supabase/server";
+import { AiKeyForm } from "./ai-form";
 
 export const metadata: Metadata = { title: "Settings" };
 
@@ -20,6 +22,10 @@ export default async function SettingsPage() {
     .from("profiles")
     .select("id, full_name, email, firm_role, is_active")
     .order("full_name");
+  const { data: aiRows, error: aiError } = viewer.isFirmUser ? await supabase.rpc("ai_settings_status") : { data: null, error: null };
+  const ai = aiRows?.[0] ?? null;
+  // PGRST202: the AI settings functions are not in this database yet.
+  const aiNeedsUpdate = aiError?.code === "PGRST202";
 
   return (
     <>
@@ -47,6 +53,31 @@ export default async function SettingsPage() {
           </dl>
         </Panel>
       </Section>
+
+      {viewer.isFirmUser ? (
+        <Section title="AI for the agents" aside={ai ? `${providerLabel(ai.provider)} · ${ai.model}` : "Sandbox"}>
+          <Panel>
+            <div className="border-b border-line px-5 py-4 text-sm">
+              {aiNeedsUpdate ? (
+                <p>
+                  This needs a database update first: a partner runs <span className="num">supabase/migrations/20261206100000_ai_settings.sql</span> once in the Supabase SQL Editor. Until then the agents run in Sandbox.
+                </p>
+              ) : ai ? (
+                <p>
+                  The agents read documents and answer questions with <span className="font-medium">{providerLabel(ai.provider)}</span> (<span className="num">{ai.model}</span>)
+                  {ai.key_hint ? <>, key ending <span className="num font-medium">{ai.key_hint}</span>, saved {ai.updated_at ? formatDate(ai.updated_at) : ""}</> : null}.
+                </p>
+              ) : (
+                <p>No AI key is saved, so the agents run in <span className="font-medium">Sandbox</span>: fixed rules that read only digital files and say so on every result. Add a key to use a real AI model.</p>
+              )}
+              <p className="mt-1 text-[13px] text-faint">
+                The key is stored encrypted in the database vault. Nobody can read it back, not even a partner; only the agent worker uses it. Whatever the AI reads is still checked by the rules and approved by a person before it reaches the books.
+              </p>
+            </div>
+            {viewer.isAdmin ? <AiKeyForm current={ai ? { provider: ai.provider, model: ai.model } : null} /> : <p className="px-5 py-4 text-[13px] text-muted">A partner sets or changes the key.</p>}
+          </Panel>
+        </Section>
+      ) : null}
 
       <Section title="People" aside={viewer.isFirmUser ? `${people?.length ?? 0} accounts` : undefined}>
         <Panel>

@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { kickAgents } from "@/lib/agent-kick";
 import { getSupabase } from "@/lib/supabase/server";
 
 const AGENTS = [
@@ -49,6 +50,7 @@ export async function queueAgent(_previous: QueueState, formData: FormData): Pro
   });
   if (error?.code === "42501") return { ok: false, error: "Only the firm's staff on this client can run agents." };
   if (error) return { ok: false, error: "The task could not be queued. Try again." };
+  kickAgents();
   revalidatePath(path);
   return { ok: true, error: null };
 }
@@ -58,5 +60,6 @@ export async function retryTask(formData: FormData): Promise<void> {
   if (!id.success) return;
   const supabase = await getSupabase();
   await supabase.rpc("retry_agent_task", { p_task_id: id.data });
+  kickAgents();
   revalidatePath("/agents");
 }

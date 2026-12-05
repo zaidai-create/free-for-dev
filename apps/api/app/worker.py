@@ -10,14 +10,24 @@ import time
 
 from app.agents.llm import get_provider
 from app.agents.orchestrator import run_task
-from app.agents.store import Store
+from app.agents.store import Store, StoreError
 from app.config import get_settings
 
 log = logging.getLogger("finops.worker")
 
 
+def saved_ai_settings(store: Store) -> list[dict]:
+    """The AI key a partner saved in Settings, from Vault. None saved (or no access): Sandbox."""
+    try:
+        return store.rpc("ai_settings_for_worker") or []
+    except StoreError as exc:
+        log.warning("Could not read the saved AI settings, using the environment or Sandbox: %s", str(exc)[:120])
+        return []
+
+
 def drain(store: Store, limit: int = 10_000) -> int:
-    provider = get_provider()
+    # Read each run, so a key saved in Settings is used from the next task on.
+    provider = get_provider(lambda: saved_ai_settings(store))
     done = 0
     while done < limit:
         claimed = store.rpc("claim_agent_task")
@@ -40,7 +50,7 @@ def main() -> None:
     logging.getLogger("httpx").setLevel(logging.WARNING)
 
     store = Store(get_settings())
-    log.info("Agent worker started with the %s provider", get_provider().name)
+    log.info("Agent worker started with the %s provider", get_provider(lambda: saved_ai_settings(store)).name)
     if args.drain:
         log.info("Processed %d tasks", drain(store))
         return

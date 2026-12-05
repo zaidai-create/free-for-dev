@@ -4,15 +4,19 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { rupeesToPaisa, todayInPakistan } from "@/lib/format";
-import { CREDIT_SECTIONS, TAX_YEARS, maskCnic } from "@/lib/pk-tax";
+import { CREDIT_SECTIONS, TAX_YEARS, TAXPAYER_KINDS, type TaxpayerKind, headsSchema, maskCnic } from "@/lib/pk-tax";
 import { getSupabase } from "@/lib/supabase/server";
 
 export type ActionState = { error: string | null; done?: string };
 
+const kinds = TAXPAYER_KINDS.map((k) => k.key) as [TaxpayerKind, ...TaxpayerKind[]];
+
 const newSchema = z.object({
   client_id: z.uuid(),
   taxpayer_name: z.string().trim().min(2, "Write the taxpayer's name.").max(120),
+  kind: z.enum(kinds),
   cnic: z.string().trim(),
+  ntn: z.string().trim(),
   tax_year: z.coerce.number().int().refine((y) => (TAX_YEARS as number[]).includes(y), "That tax year is not supported yet."),
 });
 
@@ -24,17 +28,28 @@ export async function createReturn(_previous: ActionState, formData: FormData): 
   const parsed = newSchema.safeParse({
     client_id: formData.get("client_id"),
     taxpayer_name: formData.get("taxpayer_name"),
+    kind: formData.get("kind") ?? "individual",
     cnic: formData.get("cnic") ?? "",
+    ntn: formData.get("ntn") ?? "",
     tax_year: formData.get("tax_year"),
   });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Check the form and try again." };
-  const cnicMasked = maskCnic(parsed.data.cnic);
-  if (!cnicMasked) return { error: "The CNIC must have 13 digits, like 35202-1234567-1." };
+  const { kind } = parsed.data;
+  let registration: { cnic_masked: string } | { ntn: string };
+  if (kind === "individual") {
+    const cnicMasked = maskCnic(parsed.data.cnic);
+    if (!cnicMasked) return { error: "The CNIC must have 13 digits, like 35202-1234567-1." };
+    registration = { cnic_masked: cnicMasked };
+  } else {
+    const digits = parsed.data.ntn.replace(/\D/g, "");
+    if (digits.length !== 8) return { error: "The NTN must have 8 digits, like 1234567-8." };
+    registration = { ntn: `${digits.slice(0, 7)}-${digits.slice(7)}` };
+  }
 
   const supabase = await getSupabase();
   const { data, error } = await supabase
     .from("tax_returns")
-    .insert({ client_id: parsed.data.client_id, tax_year: parsed.data.tax_year, taxpayer_name: parsed.data.taxpayer_name, cnic_masked: cnicMasked })
+    .insert({ client_id: parsed.data.client_id, tax_year: parsed.data.tax_year, taxpayer_name: parsed.data.taxpayer_name, taxpayer_kind: kind, ...registration })
     .select("id")
     .single();
   if (error?.code === "42501") return { error: "You are not on this client's team, so you cannot add returns for it." };
@@ -73,7 +88,54 @@ const figuresSchema = z.object({
     .max(30),
 });
 
+/** The income heads' money fields, as named in the form (h_<key>) and the stored object. */
+const HEAD_FIELDS = [
+  ["businessProfit", "Business profit"], ["turnover", "Turnover"], ["rentGross", "Rent received"], ["rentExpenses", "Expenses on the property"],
+  ["pension", "Pension"], ["otherSources", "Other sources"], ["foreignIncome", "Foreign income"], ["foreignTaxPaid", "Tax paid abroad"],
+  ["dividendStandard", "Dividends"], ["dividendNoTaxCompany", "Dividends at 25%"], ["dividendIpp", "Dividends from IPPs"],
+  ["otherProfitOnDebt", "Other profit on debt"], ["exportItPseb", "IT exports"], ["exportServices", "Services exported"],
+  ["zakat", "Zakat"], ["donations", "Donations"], ["pensionFund", "Pension fund"],
+] as const;
+
+/** Reads the income heads from the form; the first problem is returned as a message. */
+function readHeadsForm(formData: FormData): { heads: unknown } | { error: string } {
+  const out: Record<string, unknown> = {};
+  for (const [key, label] of HEAD_FIELDS) {
+    const raw = String(formData.get(`h_${key}`) ?? "").trim();
+    if (raw === "") continue;
+    const paisa = rupeesToPaisa(raw);
+    if (paisa === null) return { error: `${label}: write whole rupees, like 250,000.` };
+    out[key] = paisa;
+  }
+  const minimum = formData.get("h_minimumTaxPercent");
+  if (minimum) out.minimumTaxPercent = Number(minimum);
+  const companyKind = formData.get("h_companyKind");
+  if (companyKind) out.companyKind = String(companyKind);
+  out.professionalFirm = formData.get("h_professionalFirm") === "on";
+  out.onActiveTaxpayersList = formData.get("h_notOnAtl") !== "on";
+
+  const assets = formData.getAll("cg_asset").map(String);
+  const acquired = formData.getAll("cg_acquired").map(String);
+  const disposed = formData.getAll("cg_disposed").map(String);
+  const gains = formData.getAll("cg_gain").map(String);
+  const capitalGains = [];
+  for (const [i, asset] of assets.entries()) {
+    const gainText = (gains[i] ?? "").trim();
+    if (gainText === "" && !acquired[i] && !disposed[i]) continue;
+    const gain = rupeesToPaisa(gainText || "0");
+    if (gain === null) return { error: `Capital gain ${i + 1}: write whole rupees, like 250,000.` };
+    if (!acquired[i] || !disposed[i]) return { error: `Capital gain ${i + 1}: enter the date bought and the date sold.` };
+    capitalGains.push({ asset, acquiredOn: acquired[i], disposedOn: disposed[i], gain });
+  }
+  out.capitalGains = capitalGains;
+  return { heads: out };
+}
+
 export async function saveFigures(_previous: ActionState, formData: FormData): Promise<ActionState> {
+  const headsForm = readHeadsForm(formData);
+  if ("error" in headsForm) return { error: headsForm.error };
+  const heads = headsSchema.safeParse(headsForm.heads);
+  if (!heads.success) return { error: "Some income figures could not be read. Check them and try again." };
   const creditSections = formData.getAll("credit_section").map(String);
   const creditCert = formData.getAll("credit_certificate").map(String);
   const creditIris = formData.getAll("credit_iris").map(String);
@@ -100,6 +162,7 @@ export async function saveFigures(_previous: ActionState, formData: FormData): P
       salary_paisa: f.salary ?? 0,
       bank_profit_paisa: f.bank_profit ?? 0,
       other_income_paisa: f.other_income ?? 0,
+      income_heads: heads.data,
       wealth_opening_paisa: f.wealth_opening,
       wealth_closing_paisa: f.wealth_closing,
       personal_expenses_paisa: f.personal_expenses,

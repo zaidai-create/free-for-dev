@@ -5,7 +5,7 @@ import { Badge, EmptyState, PageHeader, buttonClass } from "@/components/ui";
 import { formatPaisa } from "@/lib/format";
 import { getSupabase } from "@/lib/supabase/server";
 import { getViewer } from "@/lib/session";
-import { FILTERS, type FilterKey, RETURN_COLUMNS, resultFor, stageOf } from "./data";
+import { FILTERS, type FilterKey, RETURN_COLUMNS, registrationOf, resultFor, stageOf } from "./data";
 
 export const metadata: Metadata = { title: "Tax Returns" };
 
@@ -24,14 +24,16 @@ export default async function ReturnsPage({ searchParams }: { searchParams: Prom
     .is("deleted_at", null)
     .order("updated_at", { ascending: false })
     .limit(500);
-  // PGRST205: the table is not in the database yet (the migration has not been run there).
-  if (error?.code === "PGRST205") {
+  // PGRST205: the table is not there yet; 42703: a newer column is not (the migration has not been run there).
+  if (error?.code === "PGRST205" || error?.code === "42703") {
+    const files =
+      error.code === "PGRST205" ? "supabase/migrations/20261204090000_personal_tax_returns.sql" : "supabase/migrations/20261206090000_every_taxpayer.sql";
     return (
       <>
         <PageHeader title="Tax Returns" />
         <div className="card">
           <EmptyState icon={FileCheck2} title="Tax Returns needs a database update">
-            A partner runs the file supabase/migrations/20261204090000_personal_tax_returns.sql once in the Supabase SQL Editor. Nothing else changes.
+            A partner runs the file {files} once in the Supabase SQL Editor. Nothing else changes.
           </EmptyState>
         </div>
       </>
@@ -117,7 +119,7 @@ export default async function ReturnsPage({ searchParams }: { searchParams: Prom
                       {flagged ? <span className="size-2 shrink-0 rounded-full bg-warn" title="Needs attention" aria-label="Needs attention" /> : null}
                     </span>
                     <span className="num block truncate text-[13px] text-muted">
-                      {r.cnic_masked} · Tax year {r.tax_year}{r.clients?.name && r.clients.name !== r.taxpayer_name ? ` · ${r.clients.name}` : ""}
+                      {registrationOf(r)} · Tax year {r.tax_year}{r.clients?.name && r.clients.name !== r.taxpayer_name ? ` · ${r.clients.name}` : ""}
                     </span>
                   </span>
                   <span className="hidden text-right sm:block">

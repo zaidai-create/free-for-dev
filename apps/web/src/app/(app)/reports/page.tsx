@@ -1,4 +1,5 @@
 import { ChartColumn } from "lucide-react";
+import { providerLabel } from "@/lib/labels";
 import type { Metadata } from "next";
 import { z } from "zod";
 import { AutoRefresh, ClientPicker, RunAgent } from "@/components/agent-controls";
@@ -137,7 +138,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
             </Item>
           </Stagger>
 
-          <Section title="What moved" aside={`${out?.provider === "claude" ? "Written by Claude" : "Sandbox summary"} · ${out ? formatDate(out.created_at) : ""}`}>
+          <Section title="What moved" aside={`${out?.provider && out.provider !== "sandbox" ? `Written by ${providerLabel(out.provider)}` : "Sandbox summary"} · ${out ? formatDate(out.created_at) : ""}`}>
             <Panel className="p-5">
               <p className="max-w-3xl leading-7">{r.commentary}</p>
               <p className="mt-2 text-[13px] text-muted">{r.basis}</p>
