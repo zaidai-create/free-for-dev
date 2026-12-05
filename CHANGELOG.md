@@ -1,5 +1,26 @@
 # Changelog
 
+## Ledger and reversals (05/12/2026)
+
+- **Ledger** (Workspace → Ledger), for the firm's staff:
+  - **Trial balance** as at any date, with a "Balances" check that shows the difference if the
+    totals ever disagree.
+  - **General ledger** per account and date range, with the opening balance, a running balance,
+    and links to each entry and its source document.
+  - **Chart of accounts** by type, with today's balance.
+  - Posted entries only: drafts waiting for approval are never counted. Client users are pointed
+    to Financial Reports, because the raw journals stay with the firm.
+- **Reverse** on a posted entry in Bookkeeping. Only the client's reviewer or a partner can
+  reverse, and a reason is required. An equal and opposite entry is posted today; the original
+  stays on the books, marked Reversed, with a link to its reversal. There is a new "Reversed" tab.
+- Migration `20261207090000_ledger_integrity.sql`:
+  - A reversal is now dated today in Pakistan time, not UTC. Before 05:00 in Karachi it used to
+    fall on the previous day, possibly in a closed month.
+  - It keeps the original's source document.
+  - Lines with no note read "Reversal".
+- Tests: 13 pgTAP checks (`009_ledger_integrity`), 7 unit checks (`lib/ledger.ts`) and 4 browser
+  checks (`e2e/ledger.spec.ts`).
+
 ## Every taxpayer, and agents on a free AI key (06/12/2026)
 
 - **Returns for every kind of taxpayer**: individuals (salaried, business, rent, pension, savings,

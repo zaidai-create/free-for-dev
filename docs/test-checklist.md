@@ -97,15 +97,19 @@ Tick each line. If what you see differs from "Expect", note the step number.
 |---|---|---|
 | G1 | Open Activity Log after the steps above | Each approval, close and reopen, with who and when |
 | G2 | Open Bookkeeping → Posted | Approved entries are posted; every entry's debits equal its credits |
+| G3 | As the partner, open Ledger | Trial balance shows "Balances"; clicking an account opens its general ledger with a running balance |
+| G4 | As the accountant, open a posted entry → Reverse, give a reason | "Only this client's reviewer or a partner can reverse an entry." |
+| G5 | As the reviewer, do the same | Entry shows Reversed with the date and reason; its reversal is posted today; the trial balance still balances |
+| G6 | As the client user, open /ledger | "The ledger is kept by your accountants", no tables |
 
 ## For a developer
 
 Automated checks, from the repository root:
 
 ```
-pnpm db:test                         # 154 database checks: tax returns, papers, every taxpayer, AI key
-cd apps/web && npx vitest run        # 78 unit checks, including the tax maths for every taxpayer
+pnpm db:test                         # 167 database checks: tax returns, papers, every taxpayer, AI key, ledger
+cd apps/web && npx vitest run        # 85 unit checks: tax maths for every taxpayer, ledger maths
 cd apps/api && uv run pytest -q      # 69 agent checks, including the Gemini/Groq/OpenRouter providers
 SEED_PASSWORD=... SUPABASE_URL=... SUPABASE_SECRET_KEY=... SUPABASE_PUBLISHABLE_KEY=... \
-  npx playwright test --trace off    # 28 browser checks against a seeded local database
+  npx playwright test --trace off    # 32 browser checks against a seeded local database
 ```

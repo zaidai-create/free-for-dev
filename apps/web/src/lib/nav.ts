@@ -1,5 +1,5 @@
 export type NavIcon =
-  | "today" | "forecast" | "overview" | "clients" | "agents" | "documents" | "books" | "bank" | "payable"
+  | "today" | "forecast" | "overview" | "clients" | "agents" | "documents" | "books" | "ledger" | "bank" | "payable"
   | "receivable" | "reports" | "cfo" | "tax" | "returns" | "audit" | "approvals" | "activity" | "settings";
 
 export type NavItem = {
@@ -29,6 +29,7 @@ export const NAV: { group: string | null; items: NavItem[] }[] = [
       { href: "/agents", label: "Agent Workforce", icon: "agents", chevron: true },
       { href: "/documents", label: "Documents", icon: "documents" },
       { href: "/bookkeeping", label: "Bookkeeping", icon: "books" },
+      { href: "/ledger", label: "Ledger", icon: "ledger" },
       { href: "/reconciliation", label: "Bank Reconciliation", icon: "bank" },
       { href: "/payables", label: "Accounts Payable", icon: "payable" },
       { href: "/receivables", label: "Accounts Receivable", icon: "receivable" },

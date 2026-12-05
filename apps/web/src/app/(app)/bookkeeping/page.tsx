@@ -6,6 +6,7 @@ import { Badge, EmptyState, PageHeader, Panel } from "@/components/ui";
 import { journalStatus, pickClient, visibleClients } from "@/lib/agent-data";
 import { formatDate, formatPaisa } from "@/lib/format";
 import { getSupabase } from "@/lib/supabase/server";
+import { ReverseForm } from "./reverse-form";
 
 export const metadata: Metadata = { title: "Bookkeeping" };
 
@@ -13,6 +14,7 @@ const FILTERS = [
   ["draft", "Awaiting approval"],
   ["posted", "Posted"],
   ["rejected", "Rejected"],
+  ["reversed", "Reversed"],
   ["all", "All"],
 ] as const;
 
@@ -28,15 +30,26 @@ export default async function BookkeepingPage({
   let query = supabase
     .from("journal_entries")
     .select(
-      "id, entry_date, memo, status, total_paisa, confidence, reasoning, flags, source_document_id, clients(name), journal_lines(id, line_no, debit_paisa, credit_paisa, description, accounts(code, name))",
+      "id, entry_date, memo, status, total_paisa, confidence, reasoning, flags, source_document_id, reversal_of, clients(name), journal_lines(id, line_no, debit_paisa, credit_paisa, description, accounts(code, name))",
     )
     .order("entry_date", { ascending: false })
     .limit(60);
   if (client) query = query.eq("client_id", client);
   if (entry) query = query.eq("id", entry);
-  else if (status !== "all") query = query.eq("status", status as "draft" | "posted" | "rejected");
+  else if (status !== "all") query = query.eq("status", status as "draft" | "posted" | "rejected" | "reversed");
   const { data, error } = await query;
   if (error) throw new Error("Entries could not be loaded.");
+  // A reversed entry names the entry that undid it, with the date and the reviewer's reason.
+  const reversedIds = data.filter((e) => e.status === "reversed").map((e) => e.id);
+  const reversals = new Map<string, { id: string; entry_date: string; reasoning: string | null }>();
+  if (reversedIds.length) {
+    const { data: rows, error: reversalError } = await supabase
+      .from("journal_entries")
+      .select("id, entry_date, reasoning, reversal_of")
+      .in("reversal_of", reversedIds);
+    if (reversalError) throw new Error("Entries could not be loaded.");
+    for (const r of rows) if (r.reversal_of) reversals.set(r.reversal_of, r);
+  }
   const qs = (s: string) => `/bookkeeping?status=${s}${client ? `&client=${client}` : ""}`;
 
   return (
@@ -70,6 +83,7 @@ export default async function BookkeepingPage({
           {data.map((e) => {
             const flags = (e.flags ?? []) as string[];
             const lines = [...e.journal_lines].sort((a, b) => a.line_no - b.line_no);
+            const reversal = reversals.get(e.id);
             return (
               <details key={e.id} open={Boolean(entry)} className="card group overflow-hidden">
                 <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-4 gap-y-1 px-5 py-4 hover:bg-sunken/40">
@@ -107,6 +121,15 @@ export default async function BookkeepingPage({
                     </tbody>
                   </table>
                   {e.reasoning ? <p className="mt-3 text-sm"><span className="font-medium">Why: </span>{e.reasoning}</p> : null}
+                  {reversal ? (
+                    <p className="mt-3 text-sm" role="status">
+                      <span className="font-medium">Reversed on {formatDate(reversal.entry_date)}</span>
+                      {reversal.reasoning ? `: ${reversal.reasoning}` : ""}.{" "}
+                      <Link href={`/bookkeeping?entry=${reversal.id}`} className="font-medium text-accent hover:underline">
+                        Open the reversal
+                      </Link>
+                    </p>
+                  ) : null}
                   {flags.map((f) => (
                     <p key={f} className="mt-1 text-sm text-warn">{f}</p>
                   ))}
@@ -116,12 +139,22 @@ export default async function BookkeepingPage({
                         <FileText size={15} aria-hidden /> Source document
                       </Link>
                     ) : null}
+                    {e.reversal_of ? (
+                      <Link href={`/bookkeeping?entry=${e.reversal_of}`} className="font-medium text-accent hover:underline">
+                        Entry this reverses
+                      </Link>
+                    ) : null}
                     {e.status === "draft" ? (
                       <Link href="/approvals" className="font-medium text-accent hover:underline">
                         Decide in the Approval Center
                       </Link>
                     ) : null}
                   </div>
+                  {e.status === "posted" && !e.reversal_of ? (
+                    <div className="mt-4 border-t border-line pt-4">
+                      <ReverseForm entryId={e.id} memo={e.memo} />
+                    </div>
+                  ) : null}
                 </div>
               </details>
             );

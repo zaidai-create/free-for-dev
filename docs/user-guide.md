@@ -182,7 +182,8 @@ products. Whatever the AI reads is still checked by the rules and approved by a 
 | Approvals | Every item waiting for a decision, and recent decisions with who decided |
 | Agent Workforce | What each of the eight agents did and is doing; retry a failed run |
 | Documents | Upload; see what the agent read, field by field, with confidence |
-| Bookkeeping | Draft and posted journal entries |
+| Bookkeeping | Draft, posted and reversed journal entries. A reviewer or partner can reverse a posted entry, with a reason |
+| Ledger | Trial balance as at any date, general ledger per account with running balance, chart of accounts. Firm staff only |
 | Bank Reconciliation | Bank lines and the matches proposed for them |
 | Accounts Payable / Receivable | Open bills and invoices by age; reminder drafts |
 | Financial Reports | P&L, balance sheet, cash flow for a month |
