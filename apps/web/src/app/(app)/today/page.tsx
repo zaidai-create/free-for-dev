@@ -51,6 +51,7 @@ export default async function TodayPage() {
   const bills = (payablesR.data ?? []).map((i) => ({ ...i, owed: outstanding(i) }));
   const billsTotal = bills.reduce((s, i) => s + i.owed, 0);
   const deadlines = deadlinesR.data ?? [];
+  const lateDeadlines = deadlines.filter((d) => d.due_date < today).length;
   const docs = docsR.data ?? [];
   const failed = failedR.count ?? 0;
   // Returns waiting on the firm: a review, or filing once the taxpayer has said OK.
@@ -72,7 +73,9 @@ export default async function TodayPage() {
     docs.length && { icon: FileWarning, text: `${docs.length} document${docs.length > 1 ? "s" : ""} to check`, href: "/documents", tone: "warn" },
     overdue.length && { icon: HandCoins, text: `${formatPaisa(overdueTotal)} overdue from customers`, href: "/receivables", tone: "bad" },
     bills.length && { icon: Receipt, text: `${formatPaisa(billsTotal)} in bills due this week`, href: "/payables", tone: "warn" },
-    deadlines.length && { icon: CalendarClock, text: `${deadlines.length} tax deadline${deadlines.length > 1 ? "s" : ""} in 30 days`, href: "/tax", tone: "warn" },
+    lateDeadlines
+      ? { icon: CalendarClock, text: `${lateDeadlines} deadline${lateDeadlines > 1 ? "s" : ""} overdue`, href: "/compliance?show=overdue", tone: "bad" }
+      : deadlines.length && { icon: CalendarClock, text: `${deadlines.length} tax deadline${deadlines.length > 1 ? "s" : ""} in 30 days`, href: "/compliance", tone: "warn" },
     returnsWaiting && { icon: FileCheck2, text: `${returnsWaiting} tax return${returnsWaiting > 1 ? "s" : ""} to review or file`, href: "/returns", tone: "warn" },
     failed && { icon: AlertTriangle, text: `${failed} agent run${failed > 1 ? "s" : ""} failed`, href: "/agents", tone: "bad" },
   ].filter(Boolean) as { icon: LucideIcon; text: string; href: string; tone: "bad" | "warn" }[];
@@ -214,7 +217,7 @@ export default async function TodayPage() {
           </Panel>
         </Section>
 
-        <Section title="Tax deadlines in 30 days">
+        <Section title="Tax deadlines in 30 days" aside={<Link href="/compliance" className="text-sm font-medium text-accent hover:underline">Open the calendar</Link>}>
           <Panel>
             {deadlines.length === 0 ? <p className="px-5 py-6 text-muted">No deadlines in the next 30 days.</p> : (
               <ul className="divide-y divide-line">

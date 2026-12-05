@@ -101,15 +101,18 @@ Tick each line. If what you see differs from "Expect", note the step number.
 | G4 | As the accountant, open a posted entry → Reverse, give a reason | "Only this client's reviewer or a partner can reverse an entry." |
 | G5 | As the reviewer, do the same | Entry shows Reversed with the date and reason; its reversal is posted today; the trial balance still balances |
 | G6 | As the client user, open /ledger | "The ledger is kept by your accountants", no tables |
+| G7 | As the accountant, Compliance Calendar → Indus → Add to calendar (3 months) | Sales tax Annex-C, payment and return for each month, with "Source: FBR…"; a second click says they are already there |
+| G8 | Mark one done with a note, then open the Done tab | Shows the note and when it was done; Open again moves it back |
+| G9 | As the client user, open Compliance Calendar | Own dates only; no Mark done and no forms |
 
 ## For a developer
 
 Automated checks, from the repository root:
 
 ```
-pnpm db:test                         # 167 database checks: tax returns, papers, every taxpayer, AI key, ledger
-cd apps/web && npx vitest run        # 85 unit checks: tax maths for every taxpayer, ledger maths
+pnpm db:test                         # 181 database checks: tax returns, papers, every taxpayer, AI key, ledger, calendar
+cd apps/web && npx vitest run        # 93 unit checks: tax maths for every taxpayer, ledger maths, due dates
 cd apps/api && uv run pytest -q      # 69 agent checks, including the Gemini/Groq/OpenRouter providers
 SEED_PASSWORD=... SUPABASE_URL=... SUPABASE_SECRET_KEY=... SUPABASE_PUBLISHABLE_KEY=... \
-  npx playwright test --trace off    # 32 browser checks against a seeded local database
+  npx playwright test --trace off    # 36 browser checks against a seeded local database
 ```

@@ -1,5 +1,6 @@
 import { CalendarClock, CircleAlert, Scale } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { AutoRefresh, ClientPicker, RunAgent } from "@/components/agent-controls";
 import { RuleForm } from "@/components/rule-form";
 import { Badge, EmptyState, PageHeader, Panel, Section } from "@/components/ui";
@@ -118,7 +119,7 @@ export default async function TaxPage({ searchParams }: { searchParams: Promise<
             </Panel>
           </Section>
         </div>
-        <Section title="Deadlines">
+        <Section title="Deadlines" aside={<Link href={`/compliance?client=${client}`} className="text-sm font-medium text-accent hover:underline">Calendar</Link>}>
           <Panel>
             {(deadlinesR.data ?? []).length === 0 ? (
               <p className="px-5 py-5 text-muted">No deadlines entered for this client.</p>

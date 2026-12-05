@@ -184,6 +184,7 @@ products. Whatever the AI reads is still checked by the rules and approved by a 
 | Documents | Upload; see what the agent read, field by field, with confidence |
 | Bookkeeping | Draft, posted and reversed journal entries. A reviewer or partner can reverse a posted entry, with a reason |
 | Ledger | Trial balance as at any date, general ledger per account with running balance, chart of accounts. Firm staff only |
+| Compliance Calendar | Every client's due dates by month. Add the standard Pakistan dates (sales tax, advance tax, annual return) or your own; mark each done with a note |
 | Bank Reconciliation | Bank lines and the matches proposed for them |
 | Accounts Payable / Receivable | Open bills and invoices by age; reminder drafts |
 | Financial Reports | P&L, balance sheet, cash flow for a month |

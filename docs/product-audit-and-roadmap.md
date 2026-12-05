@@ -106,7 +106,7 @@ Work that needs the owner's accounts comes last.
 | # | Gap | Why first | Size |
 | --- | --- | --- | --- |
 | 1 | **Ledger**: trial balance, general ledger with running balances and source links, chart of accounts, and a Reverse button. **Built 05/12/2026.** | Core accounting reports; uses only what the database already enforces | Medium |
-| 2 | **Compliance calendar and monitoring**: calendar view, standard Pakistan deadlines per client, mark done, overdue alerts | Every client, every month; the base table already exists | Medium |
+| 2 | **Compliance calendar and monitoring**: calendar view, standard Pakistan deadlines per client, mark done, overdue alerts. **Built 05/12/2026.** | Every client, every month; the base table already exists | Medium |
 | 3 | **Anomaly checks** in Audit Evidence: unusual amount for a vendor, first payment to a new vendor, round sums, weekend postings | Catches errors and fraud early; rule-based, so no AI guessing | Small |
 | 4 | **Budget vs actual** per client, month and account | Asked for; uses the posted ledger | Medium |
 | 5 | **AI usage monitoring and model routing**: requests and tokens per provider, model and agent; a cheaper model for simple steps | Free tiers allow few requests a day; cost control | Medium |

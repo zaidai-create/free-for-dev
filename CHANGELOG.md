@@ -1,5 +1,30 @@
 # Changelog
 
+## Compliance calendar (05/12/2026)
+
+- **Compliance Calendar** (Insights → Compliance Calendar): every client's due dates by month,
+  with Overdue, To do, Done and All tabs, and counts for overdue, due in 7 days and due in 30 days.
+  Each date shows its weekday and its source.
+- **Standard due dates** for a client, for the next 3, 6 or 12 months (`src/lib/pk-deadlines.ts`,
+  8 unit tests):
+  - from FBR's due-date pages (read 05/12/2026): sales tax Annex-C on the 10th, payment on the
+    15th and return on the 18th of the next month; income tax return by 30 September for
+    individuals and AOPs, and by 31 December for companies;
+  - advance tax (s.147) on 25 September, 25 December, 25 March and 15 June, marked for a CA to
+    confirm because no FBR page lists them;
+  - withholding statements (s.165) are left out, because published calendars disagree on the
+    day. The firm adds them as its own deadlines once confirmed.
+  - Sales tax is ticked by default only for a client with an STRN. Adding the same months twice
+    adds nothing.
+- **Mark done** with a note (for example the CPR or PSID number), recording who and when.
+  **Open again** undoes it. Client users see their own dates but cannot change them.
+- Today says "N deadlines overdue" in red and links to the calendar; Tax links to it too.
+- Migration `20261208090000_compliance_calendar.sql`:
+  - new columns `rule_code`, `source`, `done_by`;
+  - `add_compliance_deadlines` and `set_compliance_deadline_done`, for the client's staff only;
+  - an audit trigger. There are still no direct write policies.
+  - 14 pgTAP checks (`010_compliance_calendar`).
+
 ## Ledger and reversals (05/12/2026)
 
 - **Ledger** (Workspace → Ledger), for the firm's staff:

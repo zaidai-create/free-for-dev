@@ -279,14 +279,14 @@ isOneToOne: false
                   ]
                 },"compliance_deadlines": {
                   Row: {
-                    "client_id": string,"created_at": string,"created_by": string | null,"done_at": string | null,"due_date": string,"id": string,"note": string | null,"title": string,"updated_at": string
+                    "client_id": string,"created_at": string,"created_by": string | null,"done_at": string | null,"done_by": string | null,"due_date": string,"id": string,"note": string | null,"rule_code": string | null,"source": string | null,"title": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "client_id": string,"created_at"?: string,"created_by"?: string | null,"done_at"?: string | null,"due_date": string,"id"?: string,"note"?: string | null,"title": string,"updated_at"?: string
+                    "client_id": string,"created_at"?: string,"created_by"?: string | null,"done_at"?: string | null,"done_by"?: string | null,"due_date": string,"id"?: string,"note"?: string | null,"rule_code"?: string | null,"source"?: string | null,"title": string,"updated_at"?: string
                   }
                   Update: {
-                    "client_id"?: string,"created_at"?: string,"created_by"?: string | null,"done_at"?: string | null,"due_date"?: string,"id"?: string,"note"?: string | null,"title"?: string,"updated_at"?: string
+                    "client_id"?: string,"created_at"?: string,"created_by"?: string | null,"done_at"?: string | null,"done_by"?: string | null,"due_date"?: string,"id"?: string,"note"?: string | null,"rule_code"?: string | null,"source"?: string | null,"title"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -633,7 +633,10 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "ai_settings_for_worker":
+            "add_compliance_deadlines":
+{ Args: { "p_client_id": string,"p_items": Json }; Returns: number
+                           },
+"ai_settings_for_worker":
 { Args: Record<PropertyKey, never>; Returns: {
               "api_key": string,"model": string,"provider": string
             }[]
@@ -882,6 +885,27 @@ isOneToOne: false
 "set_ai_settings":
 { Args: { "p_key": string,"p_model": string,"p_provider": string }; Returns: undefined
                            },
+"set_compliance_deadline_done":
+{ Args: { "p_done": boolean,"p_id": string,"p_note"?: string }; Returns: {
+              "client_id": string,
+"created_at": string,
+"created_by": string | null,
+"done_at": string | null,
+"done_by": string | null,
+"due_date": string,
+"id": string,
+"note": string | null,
+"rule_code": string | null,
+"source": string | null,
+"title": string,
+"updated_at": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "compliance_deadlines"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "set_period_status":
 { Args: { "p_note"?: string,"p_period_id": string,"p_status": Database["public"]['Enums']["period_status"] }; Returns: {
               "client_id": string,
