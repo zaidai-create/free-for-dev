@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { AI_PROVIDERS, AUTO_MODEL } from "@/lib/ai-models";
 import { getSupabase } from "@/lib/supabase/server";
 
 export type AiState = { error: string | null; done?: string };
@@ -11,15 +12,15 @@ const NEEDS_UPDATE = "The database needs an update first: a partner runs supabas
 
 const schema = z.object({
   provider: z.enum(["gemini", "groq", "openrouter"]),
-  model: z.string().trim().regex(/^[A-Za-z0-9._:/-]{2,100}$/, "Write the model name exactly, like gemini-2.5-flash."),
+  model: z.string().trim().regex(/^[A-Za-z0-9._:/-]{2,100}$/, "Write auto, or the model name exactly, like gemini-3.8-flash."),
   key: z.string().trim().regex(/^[A-Za-z0-9._-]{20,200}$/, "Paste the whole API key."),
 });
 
 const NAMES = { gemini: "Gemini", groq: "Groq", openrouter: "OpenRouter" } as const;
 
 /**
- * Asks the provider whether the key works and the model exists, before it is saved. The key
- * goes only to the provider's own host, in a header.
+ * Asks the provider whether the key works and the model exists (for auto, both the main and the
+ * light model), before it is saved. The key goes only to the provider's own host, in a header.
  */
 async function checkKey(provider: keyof typeof NAMES, model: string, key: string): Promise<string | null> {
   const name = NAMES[provider];
@@ -44,9 +45,11 @@ async function checkKey(provider: keyof typeof NAMES, model: string, key: string
     .safeParse(body);
   if (!models.success) return null;
   const ids = [...(models.data.models ?? []).map((m) => m.name.replace(/^models\//, "")), ...(models.data.data ?? []).map((m) => m.id)];
-  if (ids.length > 0 && !ids.includes(model)) {
-    const close = ids.filter((id) => id.includes(provider === "gemini" ? "flash" : "llama")).slice(0, 6);
-    return `This key cannot use "${model}". Try one of: ${close.join(", ") || ids.slice(0, 6).join(", ")}.`;
+  const wanted = model === AUTO_MODEL ? [AI_PROVIDERS[provider].main, AI_PROVIDERS[provider].light] : [model];
+  const missing = wanted.find((m) => !ids.includes(m));
+  if (ids.length > 0 && missing) {
+    const close = ids.filter((id) => id.includes(provider === "gemini" ? "flash" : "gpt")).slice(0, 6);
+    return `This key cannot use "${missing}". Write one of these as the model: ${close.join(", ") || ids.slice(0, 6).join(", ")}.`;
   }
   return null;
 }
@@ -66,7 +69,8 @@ export async function saveAiKey(_previous: AiState, formData: FormData): Promise
   if (error) return { error: "The key was not saved. Try again." };
   revalidatePath("/settings");
   revalidatePath("/agents");
-  return { error: null, done: `Saved. The agents use ${NAMES[provider]} (${model}) from the next task.` };
+  const which = model === AUTO_MODEL ? `${AI_PROVIDERS[provider].main} and ${AI_PROVIDERS[provider].light}` : model;
+  return { error: null, done: `Saved. The agents use ${NAMES[provider]} (${which}) from the next task.` };
 }
 
 export async function removeAiKey(): Promise<AiState> {

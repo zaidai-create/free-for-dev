@@ -169,6 +169,16 @@ every result. A partner can switch them to a real AI model:
    **Check and save**. Financey asks the provider whether the key works before saving it.
 3. The key is kept encrypted in the database vault. Nobody can read it back; only the agent worker
    uses it. The screen shows only its last four characters.
+4. Leave **Model** as `auto`. The agents then use the provider's main model to read documents,
+   choose accounts and write reports, and its smaller model to sort questions and draft
+   reminders. Each model has its own free limit, so the work lasts longer on a free key. Write a
+   model name instead to use that model for everything.
+5. **Settings → AI use** (partners only) shows the last 30 days: calls, calls that did not work,
+   and tokens, by model, step and agent. A call that did not work still counts against a free
+   limit.
+
+Groq's current models read text only: digital PDFs and CSV files, not photos or scanned PDFs. Use
+Gemini for those.
 
 Use a free key with demo data only: free tiers can use what is sent to improve the provider's
 products. Whatever the AI reads is still checked by the rules and approved by a person.
@@ -191,7 +201,7 @@ products. Whatever the AI reads is still checked by the rules and approved by a 
 | Budget vs Actual | Each income and expense account against its budget, for a month or the tax year to date; set the budget in whole rupees. Firm staff only |
 | CFO Intelligence | Ask a question in plain words; the answer lists its sources |
 | Tax Preparation | Sales tax and withholding workpapers from CA-approved rates; deadlines |
-| Audit Evidence | Which entries have their document and approval; what is missing |
+| Audit Evidence | Which entries have their document and approval; what is missing; unusual entries (round sums, Sunday dates, new vendors, amounts far above a vendor's usual, the same amount paid twice in a week), found by plain rules |
 | Activity Log | Every change, by whom and when. Nothing in it can be edited or deleted |
 
 ## What Financey never does

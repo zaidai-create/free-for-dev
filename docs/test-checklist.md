@@ -106,15 +106,19 @@ Tick each line. If what you see differs from "Expect", note the step number.
 | G9 | As the client user, open Compliance Calendar | Own dates only; no Mark done and no forms |
 | G10 | As the accountant, Budget vs Actual → Indus → October 2026 → Set the budget: Sales 4,000,000, Rent 150,000 → Save | Report: Sales +Rs 385,550 Better; Rent +Rs 25,750 Worse; Net profit row |
 | G11 | Type 150000.50 as an amount | "…is not an amount in whole rupees." |
+| G12 | As the reviewer, Audit Evidence → Indus → Build package (any month with entries) | "Unusual entries" lists Sunday dates and other findings, each with its rule and a link to the entry; the monthly salary is not called a round sum |
+| G13 | As the partner, Settings → AI use | With no AI key: "No AI calls…". With a key, after an upload: calls and tokens by model and step |
+| G14 | As the accountant, Settings | No AI use section |
+| G15 | As the partner, Settings → AI for the agents → provider Gemini | Model shows `auto`, with the two models it uses |
 
 ## For a developer
 
 Automated checks, from the repository root:
 
 ```
-pnpm db:test                         # 194 database checks: tax returns, papers, every taxpayer, AI key, ledger, calendar, budgets
-cd apps/web && npx vitest run        # 99 unit checks: tax maths for every taxpayer, ledger maths, due dates, budgets
-cd apps/api && uv run pytest -q      # 69 agent checks, including the Gemini/Groq/OpenRouter providers
+pnpm db:test                         # 203 database checks: tax returns, papers, every taxpayer, AI key, ledger, calendar, budgets, AI use
+cd apps/web && npx vitest run        # 102 unit checks: tax maths for every taxpayer, ledger maths, due dates, budgets, AI models
+cd apps/api && uv run pytest -q      # 84 agent checks, including the Gemini/Groq/OpenRouter providers, usage and unusual entries
 SEED_PASSWORD=... SUPABASE_URL=... SUPABASE_SECRET_KEY=... SUPABASE_PUBLISHABLE_KEY=... \
-  npx playwright test --trace off    # 39 browser checks against a seeded local database
+  npx playwright test --trace off    # 42 browser checks against a seeded local database
 ```

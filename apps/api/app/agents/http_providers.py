@@ -7,12 +7,17 @@ ProviderBusy, which the orchestrator retries later with backoff.
 
 The key is passed in by the caller (from the firm's settings in Vault, or the environment); it
 is sent only to the provider's own host, in a header, and never logged.
+
+Every answer received is counted in `usage` (model and the tokens the provider reported), which
+the orchestrator saves after each task. When the partner has not chosen a model, the light steps
+(sorting a question, drafting a reminder) go to the provider's smaller model, which has its own
+free limit; reading documents, choosing accounts and writing reports stay on the main model.
 """
 
 import base64
 import json
 import re
-from typing import TypeVar
+from typing import Any, TypeVar
 
 import httpx
 from pydantic import BaseModel, ValidationError
@@ -28,11 +33,36 @@ OPENAI_COMPATIBLE_BASE = {
     "groq": "https://api.groq.com/openai/v1",
     "openrouter": "https://openrouter.ai/api/v1",
 }
+# Checked 05/12/2026 against Google's model and pricing pages, Groq's models and deprecations
+# pages, and OpenRouter's model list.
 DEFAULT_MODELS = {
-    "gemini": "gemini-2.5-flash",
-    "groq": "meta-llama/llama-4-scout-17b-16e-instruct",
-    "openrouter": "google/gemini-2.5-flash",
+    "gemini": "gemini-3.8-flash",
+    "groq": "openai/gpt-oss-120b",
+    "openrouter": "google/gemini-3.8-flash",
 }
+LIGHT_MODELS = {
+    "gemini": "gemini-3.5-flash-lite",
+    "groq": "openai/gpt-oss-20b",
+    "openrouter": "google/gemini-3.5-flash-lite",
+}
+LIGHT_STEPS = frozenset({"classify_question", "draft_reminder"})
+# Models the providers have shut down or stopped offering, and what they recommend instead. A
+# model saved in Settings before then is read as its replacement; the usage record shows which
+# model really answered.
+RETIRED_MODELS = {
+    "gemini-2.5-flash": "gemini-3.8-flash",
+    "meta-llama/llama-4-scout-17b-16e-instruct": "openai/gpt-oss-120b",
+    "llama-3.1-8b-instant": "openai/gpt-oss-20b",
+    "google/gemini-2.5-flash": "google/gemini-3.8-flash",
+    "meta-llama/llama-3.3-70b-instruct:free": "google/gemma-4-31b-it:free",
+}
+# Groq's current production chat models read text only.
+TEXT_ONLY_MODELS = frozenset({"openai/gpt-oss-120b", "openai/gpt-oss-20b", "llama-3.3-70b-versatile"})
+
+
+def current_model(model: str | None) -> str | None:
+    """The model to call for a saved name: its replacement if the provider has retired it."""
+    return RETIRED_MODELS.get(model, model) if model else None
 
 
 class ProviderBusy(Exception):
@@ -92,11 +122,43 @@ class _JsonProvider:
     """The six agent questions, asked of any provider that can answer in JSON."""
 
     name = "json"
+    _model: str
+    _light: str | None
+    usage: list[dict[str, Any]]
 
-    def _call(self, schema: dict, doc: DocumentContent | None, text: str, max_tokens: int, use_schema: bool) -> str:
+    def _setup(self, provider: str, model: str | None) -> None:
+        chosen = current_model(model)
+        self._model = chosen or DEFAULT_MODELS[provider]
+        # A model the partner chose is used for every step.
+        self._light = None if chosen else LIGHT_MODELS.get(provider)
+        self.usage = []
+
+    def model_for(self, purpose: str) -> str:
+        return self._light if self._light and purpose in LIGHT_STEPS else self._model
+
+    def _count(self, purpose: str, model: str, input_tokens: Any, output_tokens: Any, ok: bool) -> None:
+        def whole(v: Any) -> int:
+            return v if isinstance(v, int) and v >= 0 else 0
+
+        self.usage.append(
+            {
+                "provider": self.name,
+                "model": model[:120],
+                "purpose": purpose,
+                "input_tokens": whole(input_tokens),
+                "output_tokens": whole(output_tokens),
+                "ok": ok,
+            }
+        )
+
+    def _call(
+        self, schema: dict, doc: DocumentContent | None, text: str, max_tokens: int, use_schema: bool, purpose: str
+    ) -> str:
         raise NotImplementedError
 
-    def _ask(self, model: type[T], text: str, doc: DocumentContent | None = None, max_tokens: int = 8000) -> T:
+    def _ask(
+        self, model: type[T], text: str, doc: DocumentContent | None = None, max_tokens: int = 8000, *, purpose: str
+    ) -> T:
         schema = plain_schema(model)
         use_schema = True
         last_error = ""
@@ -107,13 +169,14 @@ class _JsonProvider:
                 else f"{text}\n\nYour last answer did not fit the schema: {last_error}. Answer again with JSON only."
             )
             try:
-                answer = self._call(schema, doc, ask, max_tokens, use_schema)
+                answer = self._call(schema, doc, ask, max_tokens, use_schema, purpose)
             except _SchemaRejected:
                 use_schema = False  # this model does not take a schema; describe it in the prompt instead
-                answer = self._call(schema, doc, ask, max_tokens, use_schema)
+                answer = self._call(schema, doc, ask, max_tokens, use_schema, purpose)
             try:
                 return model.model_validate_json(_json_text(answer))
             except ValidationError as exc:
+                self.usage[-1]["ok"] = False
                 last_error = "; ".join(f"{'.'.join(map(str, e['loc']))}: {e['msg']}" for e in exc.errors()[:5])
                 if attempt == 1:
                     raise ProviderError(
@@ -122,22 +185,24 @@ class _JsonProvider:
         raise ProviderError("The AI gave no usable answer.")
 
     def extract_document(self, doc: DocumentContent, client_name: str) -> ExtractedDocument:
-        return self._ask(ExtractedDocument, prompts.extract_document(client_name), doc)
+        return self._ask(ExtractedDocument, prompts.extract_document(client_name), doc, purpose="extract_document")
 
     def extract_statement(self, doc: DocumentContent) -> ExtractedStatement:
-        return self._ask(ExtractedStatement, prompts.EXTRACT_STATEMENT, doc, max_tokens=32000)
+        return self._ask(
+            ExtractedStatement, prompts.EXTRACT_STATEMENT, doc, max_tokens=32000, purpose="extract_statement"
+        )
 
     def choose_account(self, facts: dict, chart: list[dict]) -> AccountChoice:
-        return self._ask(AccountChoice, prompts.choose_account(facts, chart), max_tokens=2000)
+        return self._ask(AccountChoice, prompts.choose_account(facts, chart), max_tokens=2000, purpose="choose_account")
 
     def classify_question(self, question: str) -> CfoIntent:
-        return self._ask(CfoIntent, prompts.classify_question(question), max_tokens=1000)
+        return self._ask(CfoIntent, prompts.classify_question(question), max_tokens=1000, purpose="classify_question")
 
     def write_narrative(self, purpose: str, facts: dict) -> Narrative:
-        return self._ask(Narrative, prompts.narrative(purpose, facts), max_tokens=2000)
+        return self._ask(Narrative, prompts.narrative(purpose, facts), max_tokens=2000, purpose="write_narrative")
 
     def draft_reminder(self, facts: dict) -> Reminder:
-        return self._ask(Reminder, prompts.reminder(facts), max_tokens=2000)
+        return self._ask(Reminder, prompts.reminder(facts), max_tokens=2000, purpose="draft_reminder")
 
 
 class _SchemaRejected(Exception):
@@ -155,10 +220,13 @@ class GeminiProvider(_JsonProvider):
 
     def __init__(self, api_key: str, model: str | None = None, client: httpx.Client | None = None) -> None:
         self._key = api_key
-        self._model = model or DEFAULT_MODELS["gemini"]
+        self._setup("gemini", model)
         self._http = client or httpx.Client(timeout=httpx.Timeout(180.0))
 
-    def _call(self, schema: dict, doc: DocumentContent | None, text: str, max_tokens: int, use_schema: bool) -> str:
+    def _call(
+        self, schema: dict, doc: DocumentContent | None, text: str, max_tokens: int, use_schema: bool, purpose: str
+    ) -> str:
+        model = self.model_for(purpose)
         parts: list[dict] = []
         if doc is not None:
             if doc.mime_type == "application/pdf" or doc.mime_type.startswith("image/"):
@@ -172,7 +240,7 @@ class GeminiProvider(_JsonProvider):
         if use_schema:
             config["responseJsonSchema"] = schema
         response = self._http.post(
-            f"{GEMINI_BASE}/models/{self._model}:generateContent",
+            f"{GEMINI_BASE}/models/{model}:generateContent",
             headers={"x-goog-api-key": self._key},
             json={
                 "systemInstruction": {"parts": [{"text": prompts.SYSTEM}]},
@@ -184,7 +252,12 @@ class GeminiProvider(_JsonProvider):
             raise _SchemaRejected
         _raise_for_status("Gemini", response)
         data = response.json()
+        meta = data.get("usageMetadata") or {}
         candidates = data.get("candidates") or []
+        answered = bool(candidates) and candidates[0].get("finishReason") in (None, "STOP")
+        # Thinking tokens are billed as output.
+        out = (meta.get("candidatesTokenCount") or 0) + (meta.get("thoughtsTokenCount") or 0)
+        self._count(purpose, str(data.get("modelVersion") or model), meta.get("promptTokenCount"), out, answered)
         if not candidates:
             reason = data.get("promptFeedback", {}).get("blockReason", "no answer")
             raise ProviderError(f"Gemini gave no answer ({reason}); a person needs to handle it.")
@@ -205,12 +278,20 @@ class OpenAICompatibleProvider(_JsonProvider):
         self.name = name
         self._base = OPENAI_COMPATIBLE_BASE[name]
         self._key = api_key
-        self._model = model or DEFAULT_MODELS[name]
+        self._setup(name, model)
         self._http = client or httpx.Client(timeout=httpx.Timeout(180.0))
 
-    def _call(self, schema: dict, doc: DocumentContent | None, text: str, max_tokens: int, use_schema: bool) -> str:
+    def _call(
+        self, schema: dict, doc: DocumentContent | None, text: str, max_tokens: int, use_schema: bool, purpose: str
+    ) -> str:
+        model = self.model_for(purpose)
         content: list[dict] = []
         if doc is not None:
+            if doc.mime_type.startswith("image/") and model in TEXT_ONLY_MODELS:
+                raise ProviderError(
+                    f"{model} reads text only, not photos. Use Gemini for photos and scanned PDFs, "
+                    "or choose a model that reads images."
+                )
             if doc.mime_type.startswith("image/"):
                 url = f"data:{doc.mime_type};base64,{base64.standard_b64encode(doc.data).decode()}"
                 content.append({"type": "image_url", "image_url": {"url": url}})
@@ -225,7 +306,7 @@ class OpenAICompatibleProvider(_JsonProvider):
             f"{self._base}/chat/completions",
             headers={"Authorization": f"Bearer {self._key}"},
             json={
-                "model": self._model,
+                "model": model,
                 "messages": [
                     {"role": "system", "content": prompts.SYSTEM + _schema_instruction(schema)},
                     {"role": "user", "content": content},
@@ -236,7 +317,13 @@ class OpenAICompatibleProvider(_JsonProvider):
             },
         )
         _raise_for_status(self.name.capitalize(), response)
-        choice = (response.json().get("choices") or [{}])[0]
+        data = response.json()
+        choice = (data.get("choices") or [{}])[0]
+        used = data.get("usage") or {}
+        answered = bool(choice.get("message", {}).get("content")) and choice.get("finish_reason") != "length"
+        self._count(
+            purpose, str(data.get("model") or model), used.get("prompt_tokens"), used.get("completion_tokens"), answered
+        )
         if choice.get("finish_reason") == "length":
             raise ProviderError("The AI answer was incomplete; a person needs to handle it.")
         return str(choice.get("message", {}).get("content") or "")

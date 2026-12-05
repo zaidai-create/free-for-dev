@@ -1,5 +1,41 @@
 # Changelog
 
+## Unusual entries, AI use and current AI models (05/12/2026)
+
+- **Unusual entries** in the Audit Evidence package (`apps/api/app/agents/anomalies.py`). Plain
+  rules, not AI; each finding names its rule and links to the entry:
+  - a round sum of Rs 100,000 or more in whole Rs 10,000s, unless the same memo and amount was
+    posted before (a monthly salary or rent);
+  - an entry dated on a Sunday;
+  - the first entry for a vendor;
+  - more than three times the vendor's usual (median) amount, with at least three earlier entries;
+  - the same amount to the same vendor within 7 days, from a different document.
+  The Audit page shows them under **Unusual entries**, with a count beside Missing evidence and
+  Inconsistencies. Packages built before this show no count.
+- **AI use** (Settings, partners only): calls, failed calls and tokens for the last 30 days, by
+  provider, model, step and agent, as each provider reported them. Nothing is recorded in Sandbox.
+  The rows hold counts only: no prompt, answer or key.
+- **Model routing**: with the model set to `auto` (now the default), the light steps (sorting a
+  question, drafting a reminder) use the provider's smaller model, which has its own free limit;
+  reading documents, choosing accounts and writing reports stay on the main model. A model written
+  by name is used for every step.
+- **Current models.** Checked against Google's, Groq's and OpenRouter's own pages on 05/12/2026:
+  - Gemini `gemini-3.8-flash` and `gemini-3.5-flash-lite` (`gemini-2.5-flash` is deprecated);
+  - Groq `openai/gpt-oss-120b` and `openai/gpt-oss-20b` (the Llama 4 Scout default was shut down
+    on 17/07/2026). These read text only, so photos and scans need Gemini;
+  - OpenRouter `google/gemini-3.8-flash` and `google/gemini-3.5-flash-lite`.
+  A retired model saved in Settings is read as its replacement, and Settings says so.
+- Migration `20261210090000_ai_usage.sql`: the `ai_usage` table (written only by the agent
+  worker, read only by partners) and `ai_usage_summary`.
+- Tests:
+  - 9 pgTAP checks (`012_ai_usage`);
+  - 18 API checks: anomaly rules, usage counting, routing and saving;
+  - 1 API integration check: the audit agent on the seeded ledger;
+  - 3 unit checks;
+  - 3 browser checks.
+- Real calls to Gemini, Groq, OpenRouter and Claude are tested only against recorded-shape
+  responses, not live, because no key was available.
+
 ## Budget vs actual (05/12/2026)
 
 - **Budget vs Actual** (Insights): for each income and expense account, the budget, the posted

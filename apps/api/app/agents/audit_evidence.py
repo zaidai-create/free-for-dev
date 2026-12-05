@@ -5,8 +5,10 @@ evidence, and finds records that disagree with each other. The package supports 
 auditor; it does not decide whether the evidence is sufficient.
 """
 
+from datetime import timedelta
 from typing import Any
 
+from app.agents.anomalies import find_anomalies
 from app.agents.base import Context
 from app.agents.financial_reporting import period_from
 from app.agents.money import format_rupees
@@ -15,6 +17,22 @@ DISCLAIMER = (
     "Prepared to support the auditor. It does not state that the evidence is sufficient for a "
     "statutory audit: the qualified auditor decides the procedures and the sufficiency of evidence."
 )
+HISTORY_DAYS = 365
+CHUNK = 100
+
+
+def _vendors(ctx: Context, doc_ids: list[str]) -> dict[str, str]:
+    """Vendor named on each document, read in chunks so the request stays short."""
+    found: dict[str, str] = {}
+    for i in range(0, len(doc_ids), CHUNK):
+        for x in ctx.store.select(
+            "document_extractions",
+            document_id=f"in.({','.join(doc_ids[i : i + CHUNK])})",
+            vendor_name="not.is.null",
+            select="document_id,vendor_name",
+        ):
+            found[x["document_id"]] = x["vendor_name"]
+    return found
 
 
 def run(ctx: Context) -> dict[str, Any]:
@@ -117,6 +135,20 @@ def run(ctx: Context) -> dict[str, Any]:
             }
         )
 
+    # A year of earlier posted entries gives each vendor's usual amount and the regular payments.
+    earlier = ctx.store.select(
+        "journal_entries",
+        client_id=f"eq.{ctx.client_id}",
+        status="eq.posted",
+        entry_date=f"gte.{(start - timedelta(days=HISTORY_DAYS)).isoformat()}",
+        select="id,entry_date,memo,total_paisa,status,source_document_id,reversal_of",
+        order="entry_date.desc",
+        limit="1000",
+        **{"and": f"(entry_date.lt.{start.isoformat()})"},
+    )
+    all_docs = sorted({e["source_document_id"] for e in [*entries, *earlier] if e["source_document_id"]})
+    anomalies = find_anomalies(entries, earlier, _vendors(ctx, all_docs))
+
     activity = ctx.store.select(
         "audit_log",
         client_id=f"eq.{ctx.client_id}",
@@ -130,6 +162,7 @@ def run(ctx: Context) -> dict[str, Any]:
         "entries": index,
         "missing_evidence": missing,
         "inconsistencies": inconsistent,
+        "anomalies": anomalies,
         "activity_log": activity,
         "coverage": round(covered / len(index), 3) if index else 1.0,
         "disclaimer": DISCLAIMER,
@@ -137,11 +170,18 @@ def run(ctx: Context) -> dict[str, Any]:
     ctx.output(
         "audit_evidence", "audit_package", f"Audit support package {start:%d/%m/%Y} to {end:%d/%m/%Y}", body, start, end
     )
-    ctx.log("Audit support package ready", entries=len(index), missing=len(missing), inconsistent=len(inconsistent))
+    ctx.log(
+        "Audit support package ready",
+        entries=len(index),
+        missing=len(missing),
+        inconsistent=len(inconsistent),
+        anomalies=len(anomalies),
+    )
     return {
         "entries": len(index),
         "with_documents": covered,
         "missing_evidence": len(missing),
         "inconsistencies": len(inconsistent),
+        "anomalies": len(anomalies),
         "coverage": body["coverage"],
     }

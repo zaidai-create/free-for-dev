@@ -148,3 +148,29 @@ def test_a_new_bill_flows_from_upload_to_the_approval_center(store):
     approval = store.select("approvals", subject_id=f"eq.{entry['id']}", select="status,risk,summary")[0]
     assert approval["status"] == "pending" and "TCS Couriers" in approval["summary"]
     assert store.select("invoices", number=f"eq.{number}", select="kind")[0]["kind"] == "payable"
+
+
+def test_audit_package_lists_unusual_entries_by_plain_rules(store):
+    indus = client_id(store, "Indus Textile Traders")
+    store.insert(
+        "agent_tasks",
+        {
+            "client_id": indus,
+            "agent": "audit_evidence",
+            "input": {"period_start": "2026-07-01", "period_end": "2026-10-31"},
+        },
+    )
+    assert drain(store) >= 1
+    pack = store.select(
+        "agent_outputs",
+        client_id=f"eq.{indus}",
+        kind="eq.audit_package",
+        select="body",
+        order="created_at.desc",
+        limit="1",
+    )[0]["body"]
+    rules = {a["rule"] for a in pack["anomalies"]}
+    assert "sunday" in rules
+    # The monthly salary is the same round sum each month, so it is not flagged.
+    assert not any("SALARY" in a["memo"] and a["rule"] == "round_sum" for a in pack["anomalies"])
+    assert all(a["entry_id"] and a["issue"] for a in pack["anomalies"])

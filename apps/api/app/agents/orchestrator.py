@@ -70,7 +70,9 @@ def run_task(store: Store, provider: Provider, task: dict[str, Any]) -> str:
     try:
         result = AGENTS[task["agent"]](ctx)
     except Exception as exc:  # noqa: BLE001 - every failure is recorded, none is swallowed
+        _save_usage(store, provider, task)
         return _fail(store, task, exc)
+    _save_usage(store, provider, task)
 
     store.update(
         "agent_tasks",
@@ -104,6 +106,29 @@ def run_task(store: Store, provider: Provider, task: dict[str, Any]) -> str:
         next=[f.get("agent") for f in ctx.follow_ups],
     )
     return "succeeded"
+
+
+def _save_usage(store: Store, provider: Provider, task: dict) -> None:
+    """Saves the AI calls this task made. A database without the usage table (before its update)
+    loses only the count, never the task."""
+    calls = list(getattr(provider, "usage", []))
+    if not calls:
+        return
+    provider.usage.clear()
+    rows = [
+        {
+            **call,
+            "client_id": task["client_id"],
+            "task_id": task["id"],
+            "agent": task["agent"],
+            "created_by": task.get("created_by"),
+        }
+        for call in calls
+    ]
+    try:
+        store.insert("ai_usage", rows)
+    except StoreError as exc:
+        store.log(task, "AI use was not recorded", "warning", reason=str(exc)[:200], calls=len(rows))
 
 
 def _waiting_for_person(store: Store, task: dict) -> bool:

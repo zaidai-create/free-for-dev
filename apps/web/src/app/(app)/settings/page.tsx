@@ -3,8 +3,10 @@ import { Badge, PageHeader, Panel, Section, td, th } from "@/components/ui";
 import { formatDate } from "@/lib/format";
 import { firmRole, providerLabel } from "@/lib/labels";
 import { getViewer } from "@/lib/session";
+import { describeModel } from "@/lib/ai-models";
 import { getSupabase } from "@/lib/supabase/server";
 import { AiKeyForm } from "./ai-form";
+import { AiUsage } from "./ai-usage";
 
 export const metadata: Metadata = { title: "Settings" };
 
@@ -55,7 +57,7 @@ export default async function SettingsPage() {
       </Section>
 
       {viewer.isFirmUser ? (
-        <Section title="AI for the agents" aside={ai ? `${providerLabel(ai.provider)} · ${ai.model}` : "Sandbox"}>
+        <Section title="AI for the agents" aside={ai ? providerLabel(ai.provider) : "Sandbox"}>
           <Panel>
             <div className="border-b border-line px-5 py-4 text-sm">
               {aiNeedsUpdate ? (
@@ -64,7 +66,7 @@ export default async function SettingsPage() {
                 </p>
               ) : ai ? (
                 <p>
-                  The agents read documents and answer questions with <span className="font-medium">{providerLabel(ai.provider)}</span> (<span className="num">{ai.model}</span>)
+                  The agents read documents and answer questions with <span className="font-medium">{providerLabel(ai.provider)}</span> (<span className="num">{describeModel(ai.provider, ai.model)}</span>)
                   {ai.key_hint ? <>, key ending <span className="num font-medium">{ai.key_hint}</span>, saved {ai.updated_at ? formatDate(ai.updated_at) : ""}</> : null}.
                 </p>
               ) : (
@@ -76,6 +78,12 @@ export default async function SettingsPage() {
             </div>
             {viewer.isAdmin ? <AiKeyForm current={ai ? { provider: ai.provider, model: ai.model } : null} /> : <p className="px-5 py-4 text-[13px] text-muted">A partner sets or changes the key.</p>}
           </Panel>
+        </Section>
+      ) : null}
+
+      {viewer.isAdmin ? (
+        <Section title="AI use">
+          <AiUsage />
         </Section>
       ) : null}
 

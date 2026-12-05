@@ -115,6 +115,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"ai_usage": {
+                  Row: {
+                    "agent": string,"client_id": string | null,"created_at": string,"created_by": string | null,"id": string,"input_tokens": number,"model": string,"ok": boolean,"output_tokens": number,"provider": string,"purpose": string,"task_id": string | null,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "agent": string,"client_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"id"?: string,"input_tokens"?: number,"model": string,"ok"?: boolean,"output_tokens"?: number,"provider": string,"purpose": string,"task_id"?: string | null,"updated_at"?: string
+                  }
+                  Update: {
+                    "agent"?: string,"client_id"?: string | null,"created_at"?: string,"created_by"?: string | null,"id"?: string,"input_tokens"?: number,"model"?: string,"ok"?: boolean,"output_tokens"?: number,"provider"?: string,"purpose"?: string,"task_id"?: string | null,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "ai_usage_client_id_fkey"
+      columns: ["client_id"]
+isOneToOne: false
+      referencedRelation: "clients"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "ai_usage_task_id_fkey"
+      columns: ["task_id"]
+isOneToOne: false
+      referencedRelation: "agent_tasks"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"approvals": {
                   Row: {
                     "client_id": string,"created_at": string,"created_by": string | null,"decided_at": string | null,"decided_by": string | null,"decision_note": string | null,"id": string,"risk": Database["public"]['Enums']["risk_level"],"status": Database["public"]['Enums']["approval_status"],"subject_id": string | null,"subject_type": string,"summary": string,"task_id": string | null,"updated_at": string
@@ -670,6 +696,11 @@ isOneToOne: false
 "ai_settings_status":
 { Args: Record<PropertyKey, never>; Returns: {
               "key_hint": string,"model": string,"provider": string,"updated_at": string
+            }[]
+                           },
+"ai_usage_summary":
+{ Args: { "p_from": string,"p_to": string }; Returns: {
+              "agent": string,"calls": number,"failed": number,"input_tokens": number,"last_at": string,"model": string,"output_tokens": number,"provider": string,"purpose": string
             }[]
                            },
 "approve_tax_rule":

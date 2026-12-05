@@ -3,16 +3,10 @@
 import { Check, ExternalLink, KeyRound, Trash2 } from "lucide-react";
 import { type FormEvent, startTransition, useActionState, useState } from "react";
 import { buttonClass, inputClass } from "@/components/ui";
+import { AI_PROVIDERS as PROVIDERS, AUTO_MODEL, type AiProviderKey as ProviderKey, RETIRED_MODELS } from "@/lib/ai-models";
 import { type AiState, removeAiKey, saveAiKey } from "./ai-actions";
 
 const initial: AiState = { error: null };
-
-const PROVIDERS = {
-  gemini: { label: "Google Gemini (free tier)", model: "gemini-2.5-flash", models: ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.5-pro"], keyAt: "https://aistudio.google.com/apikey", note: "Reads PDFs and photos. The free tier has a daily limit." },
-  groq: { label: "Groq (free tier)", model: "meta-llama/llama-4-scout-17b-16e-instruct", models: ["meta-llama/llama-4-scout-17b-16e-instruct", "llama-3.3-70b-versatile", "openai/gpt-oss-120b"], keyAt: "https://console.groq.com/keys", note: "Very fast. Reads photos and digital PDFs, not scanned PDFs." },
-  openrouter: { label: "OpenRouter", model: "google/gemini-2.5-flash", models: ["google/gemini-2.5-flash", "meta-llama/llama-3.3-70b-instruct:free"], keyAt: "https://openrouter.ai/keys", note: "One key for many models; some are free." },
-} as const;
-type ProviderKey = keyof typeof PROVIDERS;
 
 function Result({ state }: { state: AiState }) {
   if (state.error) return <p role="alert" className="text-[13px] text-bad">{state.error}</p>;
@@ -44,8 +38,20 @@ export function AiKeyForm({ current }: { current: { provider: string; model: str
         </label>
         <label className="flex flex-col gap-1.5 text-sm">
           <span className="font-medium">Model</span>
-          <input key={provider} name="model" list={`models-${provider}`} defaultValue={current?.provider === provider ? current.model : p.model} autoComplete="off" spellCheck={false} className={`${inputClass} num max-w-md`} />
-          <datalist id={`models-${provider}`}>{p.models.map((m) => <option key={m} value={m} />)}</datalist>
+          <input
+            key={provider}
+            name="model"
+            list={`models-${provider}`}
+            defaultValue={current?.provider === provider ? (RETIRED_MODELS[current.model] ?? current.model) : AUTO_MODEL}
+            autoComplete="off"
+            spellCheck={false}
+            aria-describedby="model-help"
+            className={`${inputClass} num max-w-md`}
+          />
+          <datalist id={`models-${provider}`}>{[AUTO_MODEL, ...p.models].map((m) => <option key={m} value={m} />)}</datalist>
+          <span id="model-help" className="text-[13px] text-faint">
+            <span className="num">auto</span> uses <span className="num">{p.main}</span> to read documents, choose accounts and write reports, and the lighter <span className="num">{p.light}</span> to sort questions and draft reminders, which spreads the work over two free limits. Write a model name to use one model for everything.
+          </span>
         </label>
         <label className="flex flex-col gap-1.5 text-sm">
           <span className="font-medium">API key</span>

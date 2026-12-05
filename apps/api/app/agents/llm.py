@@ -10,7 +10,7 @@ import base64
 import os
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Protocol, TypeVar
+from typing import Any, Protocol, TypeVar
 
 from pydantic import BaseModel
 
@@ -27,6 +27,10 @@ from app.agents.schemas import (
 T = TypeVar("T", bound=BaseModel)
 
 DEFAULT_MODEL = "claude-opus-5-5"
+# The light steps (sorting a question, drafting a reminder) go to the smaller model when no
+# model is set; documents, accounts and reports stay on the main one.
+LIGHT_MODEL = "claude-haiku-5-5"
+LIGHT_STEPS = frozenset({"classify_question", "draft_reminder"})
 
 
 class ProviderError(Exception):
@@ -43,6 +47,8 @@ class DocumentContent:
 
 class Provider(Protocol):
     name: str
+    # Calls made since the orchestrator last saved them: provider, model, purpose, tokens, ok.
+    usage: list[dict[str, Any]]
 
     def extract_document(self, doc: DocumentContent, client_name: str) -> ExtractedDocument: ...
     def extract_statement(self, doc: DocumentContent) -> ExtractedStatement: ...
@@ -54,6 +60,9 @@ class Provider(Protocol):
 
 class SandboxProvider:
     name = "sandbox"
+
+    def __init__(self) -> None:
+        self.usage: list[dict[str, Any]] = []  # rules, not AI: nothing to count
 
     def extract_document(self, doc: DocumentContent, client_name: str) -> ExtractedDocument:
         return sandbox.extract_document(doc.text, doc.mime_type, client_name)
@@ -80,16 +89,22 @@ SYSTEM = prompts.SYSTEM
 class ClaudeProvider:
     name = "claude"
 
-    def __init__(self, model: str) -> None:
+    def __init__(self, model: str | None = None) -> None:
         import anthropic  # imported here so Sandbox mode needs no key and no network
 
         # The key comes from the environment (ANTHROPIC_API_KEY); it is never in the code.
         self._client = anthropic.Anthropic(max_retries=3)
-        self._model = model
+        self._model = model or DEFAULT_MODEL
+        self._light = None if model else LIGHT_MODEL
+        self.usage: list[dict[str, Any]] = []
 
-    def _ask(self, schema: type[T], content: list[dict], max_tokens: int = 8000) -> T:
+    def model_for(self, purpose: str) -> str:
+        return self._light if self._light and purpose in LIGHT_STEPS else self._model
+
+    def _ask(self, schema: type[T], content: list[dict], max_tokens: int = 8000, *, purpose: str) -> T:
+        model = self.model_for(purpose)
         response = self._client.beta.messages.parse(
-            model=self._model,
+            model=model,
             max_tokens=max_tokens,
             system=SYSTEM,
             # If the model declines, the API retries on a fallback model in the same call.
@@ -97,6 +112,20 @@ class ClaudeProvider:
             fallbacks="default",
             messages=[{"role": "user", "content": content}],
             output_format=schema,
+        )
+        used = response.usage
+        self.usage.append(
+            {
+                "provider": self.name,
+                # The model that answered, which is the fallback if the first one declined.
+                "model": str(getattr(response, "model", None) or model)[:120],
+                "purpose": purpose,
+                "input_tokens": (used.input_tokens or 0)
+                + (getattr(used, "cache_creation_input_tokens", None) or 0)
+                + (getattr(used, "cache_read_input_tokens", None) or 0),
+                "output_tokens": used.output_tokens or 0,
+                "ok": response.stop_reason not in ("refusal", "max_tokens") and response.parsed_output is not None,
+            }
         )
         if response.stop_reason == "refusal":
             raise ProviderError("The AI declined this request; a person needs to handle it.")
@@ -118,6 +147,7 @@ class ClaudeProvider:
         return self._ask(
             ExtractedDocument,
             [*self._document_blocks(doc), {"type": "text", "text": prompts.extract_document(client_name)}],
+            purpose="extract_document",
         )
 
     def extract_statement(self, doc: DocumentContent) -> ExtractedStatement:
@@ -125,34 +155,52 @@ class ClaudeProvider:
             ExtractedStatement,
             [*self._document_blocks(doc), {"type": "text", "text": prompts.EXTRACT_STATEMENT}],
             max_tokens=32000,
+            purpose="extract_statement",
         )
 
     def choose_account(self, facts: dict, chart: list[dict]) -> AccountChoice:
         return self._ask(
-            AccountChoice, [{"type": "text", "text": prompts.choose_account(facts, chart)}], max_tokens=2000
+            AccountChoice,
+            [{"type": "text", "text": prompts.choose_account(facts, chart)}],
+            max_tokens=2000,
+            purpose="choose_account",
         )
 
     def classify_question(self, question: str) -> CfoIntent:
-        return self._ask(CfoIntent, [{"type": "text", "text": prompts.classify_question(question)}], max_tokens=1000)
+        return self._ask(
+            CfoIntent,
+            [{"type": "text", "text": prompts.classify_question(question)}],
+            max_tokens=1000,
+            purpose="classify_question",
+        )
 
     def write_narrative(self, purpose: str, facts: dict) -> Narrative:
-        return self._ask(Narrative, [{"type": "text", "text": prompts.narrative(purpose, facts)}], max_tokens=2000)
+        return self._ask(
+            Narrative,
+            [{"type": "text", "text": prompts.narrative(purpose, facts)}],
+            max_tokens=2000,
+            purpose="write_narrative",
+        )
 
     def draft_reminder(self, facts: dict) -> Reminder:
-        return self._ask(Reminder, [{"type": "text", "text": prompts.reminder(facts)}], max_tokens=2000)
+        return self._ask(
+            Reminder, [{"type": "text", "text": prompts.reminder(facts)}], max_tokens=2000, purpose="draft_reminder"
+        )
 
 
 def from_settings(provider: str, api_key: str, model: str | None = None) -> Provider:
     """The provider a partner chose in Settings (or set in the environment)."""
     from app.agents.http_providers import GeminiProvider, OpenAICompatibleProvider
 
+    # "auto" (or no model) lets the provider pick its main model and route the light steps.
+    model = None if not model or model == "auto" else model
     if provider == "gemini":
         return GeminiProvider(api_key, model)
     if provider in ("groq", "openrouter"):
         return OpenAICompatibleProvider(provider, api_key, model)
     if provider == "claude":
         os.environ.setdefault("ANTHROPIC_API_KEY", api_key)
-        return ClaudeProvider(model or DEFAULT_MODEL)
+        return ClaudeProvider(model)
     raise ProviderError(f"Unknown AI provider {provider!r}.")
 
 
@@ -169,7 +217,7 @@ def get_provider(settings_reader: Callable[[], list[dict]] | None = None) -> Pro
     if mode == "sandbox":
         return SandboxProvider()
     if os.environ.get("ANTHROPIC_API_KEY"):
-        return ClaudeProvider(os.environ.get("FINOPS_MODEL", DEFAULT_MODEL))
+        return ClaudeProvider(os.environ.get("FINOPS_MODEL") or None)
     if os.environ.get("FINOPS_AI_PROVIDER") and os.environ.get("FINOPS_AI_KEY"):
         return from_settings(
             os.environ["FINOPS_AI_PROVIDER"], os.environ["FINOPS_AI_KEY"], os.environ.get("FINOPS_MODEL")
