@@ -1,5 +1,17 @@
 # Changelog
 
+## Financey logo (05/12/2026)
+
+- The owner's logo is now used throughout: the folded-ribbon F, the wordmark with its rising arrow,
+  and "Automate · Manage · Grow". Its green is turned to the app's blue and its black background
+  removed; the shapes and letters are the owner's own.
+- Where it appears:
+  - the sidebar and the phone's top bar: the F and the wordmark in white;
+  - the sign-in page: the whole logo, with dark letters in light mode and white in dark mode;
+  - the browser tab icon and the phone home-screen icon.
+- The original is kept in `docs/brand/financey-logo-original.png`. `scripts/recolor_logo.py`
+  makes the app's files from it again.
+
 ## Unusual entries, AI use and current AI models (05/12/2026)
 
 - **Unusual entries** in the Audit Evidence package (`apps/api/app/agents/anomalies.py`). Plain

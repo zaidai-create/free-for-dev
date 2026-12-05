@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { BrandLockup } from "@/components/brand";
 import { LoginForm } from "./login-form";
 
 export const metadata: Metadata = { title: "Sign in" };
@@ -18,12 +19,7 @@ export default async function LoginPage({
   return (
     <main className="grid min-h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
       <section className="flex flex-col justify-between px-6 py-8 sm:px-12 lg:px-16">
-        <div className="flex items-center gap-3">
-          <span className="grid size-10 place-items-center rounded-[12px] bg-ink font-bold text-canvas" aria-hidden>
-            F
-          </span>
-          <span className="text-[22px] font-bold tracking-tight">Financey</span>
-        </div>
+        <BrandLockup />
 
         <div className="mx-auto w-full max-w-sm py-12">
           <p className="mb-3 text-[13px] font-semibold tracking-[0.14em] text-accent uppercase">For CA firms</p>

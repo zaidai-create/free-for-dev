@@ -10,6 +10,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { NAV, type NavIcon } from "@/lib/nav";
+import { SidebarBrand } from "./brand";
 
 const ICONS: Record<NavIcon, LucideIcon> = {
   today: ListTodo, forecast: Wallet, overview: LayoutDashboard, clients: Building2, agents: Bot, documents: FileText, books: BookOpen, ledger: BookText,
@@ -30,21 +31,6 @@ export function initials(name: string): string {
   );
 }
 
-export function Logo() {
-  return (
-    <svg viewBox="0 0 40 40" className="size-10 shrink-0" aria-hidden>
-      <defs>
-        <linearGradient id="logo-a" x1="0" x2="1" y1="0" y2="1">
-          <stop offset="0%" stopColor="#60a5fa" />
-          <stop offset="100%" stopColor="#2563eb" />
-        </linearGradient>
-      </defs>
-      <path d="M9 6h22a3 3 0 0 1 0 6H15v5h12a3 3 0 0 1 0 6H15v11a3 3 0 0 1-6 0V6Z" fill="url(#logo-a)" />
-      <path d="M9 6h22a3 3 0 0 1 0 6H9Z" fill="#93c5fd" opacity="0.55" />
-    </svg>
-  );
-}
-
 export function Sidebar({
   userName,
   userRole,
@@ -62,9 +48,8 @@ export function Sidebar({
   return (
     <aside className="navy-panel relative z-20 flex w-full shrink-0 flex-col text-white lg:sticky lg:top-0 lg:h-dvh lg:w-[264px] lg:rounded-r-[28px]">
       <div className="flex h-20 items-center gap-3 px-6">
-        <Logo />
-        <span className="flex-1 text-[22px] leading-7 font-bold tracking-tight">
-          Financey
+        <span className="flex-1">
+          <SidebarBrand />
         </span>
         <button
           type="button"
