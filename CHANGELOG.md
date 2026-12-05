@@ -1,5 +1,25 @@
 # Changelog
 
+## Backup and restore (05/12/2026)
+
+- `scripts/backup.sh` backs up the Supabase project to a folder:
+  - database roles, schema and every row;
+  - the migration history;
+  - the uploaded documents (`scripts/storage_files.py`);
+  - a row count and fingerprint of every table, and SHA-256 sums of every file.
+  The database password is never written to the folder. `backups/` is ignored by git.
+- `scripts/restore.sh` restores into a new, empty project only. It refuses a project that
+  already has tables, and a backup whose checksums fail. It loads in one transaction, compares
+  every table with the backup, then uploads and checks every document.
+- `scripts/restore_drill.sh` runs the whole thing on one computer. It restores into a second,
+  empty local stack and signs in as the partner on both. Passed on 05/12/2026:
+  - 30 tables matched row for row;
+  - 165 documents were restored and checked;
+  - the partner saw the same 10 clients, 233 entries and 137 documents on both.
+- Runbook: [docs/backup-and-restore.md](docs/backup-and-restore.md). It covers what is in a
+  backup, how to keep it safe, the schedule, and the steps after a restore (new keys, the AI
+  key again, auth settings).
+
 ## Financey logo (05/12/2026)
 
 - The owner's logo is now used throughout: the folded-ribbon F, the wordmark with its rising arrow,

@@ -90,13 +90,13 @@ What is already in place across all agents:
 | Multi-tenant security | Partial | One firm per Supabase project, with client-level row security. For several firms, the safe step now is one project per firm. Shared multi-firm tables are a later, larger change. |
 | Role-based permissions | Done | Partner, staff and client roles; accountant and reviewer per client; enforced in SQL. |
 | Encryption | Done | In transit and at rest (Supabase); the AI key is in Vault; no IRIS passwords or full CNICs are stored. |
-| AI usage monitoring | Missing | The provider is recorded on each output, but requests and tokens are not counted. |
-| Model routing | Partial | One provider and model for every agent. |
+| AI usage monitoring | Done | Calls, failures and tokens per provider, model, step and agent, for partners (Settings, AI use). Built 05/12/2026. |
+| Model routing | Done | With the model on `auto`, light steps use a cheaper model of the same provider. Built 05/12/2026. |
 | Background jobs, retry, failures | Done | A queue with claims, retries with backoff, a failed state and a manual Retry button. |
 | Hosting the background jobs | Blocked | The Ample Free plan has no room for a Python server. |
 | API integrations | Partial | The agents' API uses Supabase JWTs. ERPNext, FBR e-invoicing, WhatsApp and e-mail are not connected. |
-| Automated accounting tests | Done | 154 pgTAP, 78 unit, 69 Python and 28 browser tests. |
-| Backup and recovery | Missing | No export script and no restore drill. Supabase Free keeps no backups the firm can download. |
+| Automated accounting tests | Done | 203 pgTAP, 102 unit, 84 Python and 42 browser tests. |
+| Backup and recovery | Done | `scripts/backup.sh` and `scripts/restore.sh`, with a restore drill that passed on 05/12/2026; runbook in [backup-and-restore.md](backup-and-restore.md). Supabase Free keeps no backups the firm can download, so the firm runs these itself. |
 
 ## 2. Gaps, in priority order
 
@@ -110,7 +110,7 @@ Work that needs the owner's accounts comes last.
 | 3 | **Anomaly checks** in Audit Evidence: unusual amount for a vendor, first payment to a new vendor, round sums, weekend postings. **Built 05/12/2026** (Sunday dates, and the same amount paid twice in a week). | Catches errors and fraud early; rule-based, so no AI guessing | Small |
 | 4 | **Budget vs actual** per client, month and account. **Built 05/12/2026.** | Asked for; uses the posted ledger | Medium |
 | 5 | **AI usage monitoring and model routing**: requests and tokens per provider, model and agent; a cheaper model for simple steps. **Built 05/12/2026.** | Free tiers allow few requests a day; cost control | Medium |
-| 6 | **Backup and restore**: a dump script, a restore drill on the local stack, and a runbook | Recovery must be proven, not assumed | Small |
+| 6 | **Backup and restore**: a dump script, a restore drill on the local stack, and a runbook. **Built 05/12/2026** ([backup-and-restore.md](backup-and-restore.md)). | Recovery must be proven, not assumed | Small |
 | 7 | Command-K across clients, documents, entries and returns; sort, filter and CSV on tables | Speed for daily users | Medium |
 | 8 | Contextual assistant: ask the CFO agent about the page you are on | Asked for; reuses the CFO agent | Medium |
 | 9 | Automated month-end entries: accrual and depreciation drafts for approval | Needs the fixed-asset register first | Large |

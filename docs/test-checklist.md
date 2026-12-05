@@ -121,4 +121,5 @@ cd apps/web && npx vitest run        # 102 unit checks: tax maths for every taxp
 cd apps/api && uv run pytest -q      # 84 agent checks, including the Gemini/Groq/OpenRouter providers, usage and unusual entries
 SEED_PASSWORD=... SUPABASE_URL=... SUPABASE_SECRET_KEY=... SUPABASE_PUBLISHABLE_KEY=... \
   npx playwright test --trace off    # 42 browser checks against a seeded local database
+SEED_PASSWORD=... scripts/restore_drill.sh   # backup, restore into a second empty stack, compare every table, file and sign-in
 ```

@@ -93,7 +93,8 @@ uploads queue but are not processed online.
 - `apps/web/` Next.js dashboard; 78 unit tests, 28 browser tests at desktop and phone sizes
 - `docs/` user guide, security, test checklist, and research on what else to automate for CA firms
 - `skills/iris-filer/` Claude skill that fills an approved return into FBR IRIS (zipped to `apps/web/public/iris-filer.zip`)
-- `scripts/` demo seeds (everything in them is invented)
+- `scripts/` demo seeds (everything in them is invented), backup, restore and the restore drill
+  ([docs/backup-and-restore.md](docs/backup-and-restore.md))
 
 ## Run it locally
 
@@ -123,6 +124,7 @@ Demo logins (password = `SEED_PASSWORD`): `ayesha.siddiqui@demo-firm.test` partn
 - Connect each client's ERPNext site as the ledger of record (the internal ledger is used until then)
 - Test reading with a real AI key on real Pakistani scans and photos
 - Two-step sign-in setup screen; inviting people and changing roles from Settings
-- Hosting: Vercel (web), a small container for the API and the worker, Supabase project; backups and retention settings
+- Hosting: Vercel (web), a small container for the API and the worker, Supabase project; a weekly
+  backup run by the firm (`scripts/backup.sh`) until the project is on a plan with its own backups
 - Tax year 2026 rules (every taxpayer) checked and approved by the firm's CA; tax year 2027 rules added
 - Next work, in order: [docs/ca-firm-automation-research.md](docs/ca-firm-automation-research.md)
